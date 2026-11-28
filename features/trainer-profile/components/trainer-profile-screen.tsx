@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PersonalDataForm } from "@/features/user/components/personal-data-form"
 import { useUserProfile } from "@/features/user/hooks/use-user"
+import { VerificationCard } from "@/features/trainer-verification/components/verification-card"
 import {
   useCompleteTrainerProfile,
   useTrainerProfile,
@@ -139,6 +140,12 @@ export function TrainerProfileScreen() {
           </div>
         </section>
       )}
+
+      {/*
+        Next to personal data because it is about the same thing: who this
+        person is. Hidden while creating — there is no trainer to verify yet.
+      */}
+      {!isCreating && <VerificationCard />}
 
       <section className="flex flex-col gap-4">
         {!isCreating && (

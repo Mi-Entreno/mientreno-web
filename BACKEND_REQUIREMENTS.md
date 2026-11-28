@@ -31,6 +31,7 @@ frontend.
 9. [Seguridad](#9--seguridad)
 10. [Configuración y orden de entrega](#10--configuración-y-orden-de-entrega)
 11. [Especialidades de texto libre](#11--especialidades-de-texto-libre)
+12. [Verificación de identidad del entrenador](#12--verificación-de-identidad-del-entrenador)
 
 ---
 
@@ -56,6 +57,13 @@ frontend.
 | 16 | `DELETE` | `/api/payments/mercadopago/connection` | TRAINER | 204 | [5.2](#52--endpoints-de-vinculación) |
 | 17 | `POST` | `/api/payments/mercadopago/webhook` | **permitAll** | 200 | [6](#6--webhooks) |
 | 18 | `GET` | `/api/subscriptions/{id}/payments` | TRAINER · STUDENT | `PaymentResponseDTO[]` | [7.3](#73--historial-de-pagos) |
+| 19 | `GET` | `/api/trainer/verification` | TRAINER | `TrainerVerificationDTO` | [12.3](#123--endpoints-del-entrenador) |
+| 20 | `POST` | `/api/trainer/verification` | TRAINER | `TrainerVerificationDTO` · 201 | [12.3](#123--endpoints-del-entrenador) |
+| 21 | `GET` | `/api/admin/trainer-verifications?status&page&size` | ADMIN | `Page<AdminVerificationSummaryDTO>` | [12.4](#124--endpoints-de-admin) |
+| 22 | `GET` | `/api/admin/trainer-verifications/{id}` | ADMIN | `AdminVerificationDetailDTO` | [12.4](#124--endpoints-de-admin) |
+| 23 | `GET` | `/api/admin/trainer-verifications/{id}/files/{side}` | ADMIN | bytes | [12.4](#124--endpoints-de-admin) |
+| 24 | `POST` | `/api/admin/trainer-verifications/{id}/approve` | ADMIN | `AdminVerificationDetailDTO` | [12.4](#124--endpoints-de-admin) |
+| 25 | `POST` | `/api/admin/trainer-verifications/{id}/reject` | ADMIN | `AdminVerificationDetailDTO` | [12.4](#124--endpoints-de-admin) |
 
 Todo lo que responde `Page<T>` usa el `Pageable` de Spring que el proyecto ya emplea en
 `/api/notifications` y `/api/catalog-exercises`; el frontend lo consume con
@@ -998,3 +1006,249 @@ se resuelve releyendo la fila que ganó, no fallando.
 catálogo aparece debajo como sugerencias pulsables. Repite la regla del slug en local
 (`specialtyKey`) para no aceptar una etiqueta que el servidor fundiría con otra — el chip
 desaparecería en la siguiente carga sin explicación.
+
+---
+
+## 12 · Verificación de identidad del entrenador
+
+### 12.0 · Por qué hace falta
+
+Hoy cualquiera puede registrarse como entrenador, aparecer en el directorio público
+(`GET /api/trainers`) y cobrarle a alumnos. Lo único comprobado es el email (OTP,
+`UserDb.accountVerified`). Las certificaciones son texto libre con una URL que nadie mira, y
+`TrainerProfileService` las borra y recrea en cada edición. Nada dice si la persona existe.
+
+La verificación es **manual**: el entrenador sube su DNI (frente y dorso) y una selfie
+sosteniéndolo, y un admin la aprueba o la rechaza desde `/admin/verificaciones`.
+
+**No bloquea nada.** Un entrenador sin verificar opera igual. El verificado muestra una
+insignia «Verificado» ante los alumnos: en el directorio, en el detalle y en las invitaciones.
+La insignia dice «verificamos su identidad», no «avalamos su formación».
+
+El estado vive en una entidad propia y no en `Certification`: esas filas no sobreviven a una
+edición del perfil, y una insignia no puede depender de algo que se recrea al guardar.
+
+### 12.1 · Entidad `TrainerVerification`
+
+Una fila **por envío**, nunca se pisa: un rechazo seguido de un reenvío deja las dos, y el
+historial es lo que permite ver a alguien que prueba con documentos distintos.
+
+```java
+@Entity @Table(name = "trainer_verifications")
+class TrainerVerification {
+  Long id;
+  @ManyToOne Trainer trainer;
+  @Enumerated(STRING) VerificationStatus status;  // PENDING | APPROVED | REJECTED
+
+  String documentNumber;    // sólo dígitos, 7–8; se normaliza quitando puntos
+  String legalFirstName;    // tal como figura en el DNI
+  String legalLastName;
+
+  String frontKey;          // clave de almacenamiento, NUNCA una URL
+  String backKey;
+  String selfieKey;
+
+  Instant submittedAt;
+  Instant reviewedAt;       // null mientras PENDING
+  @ManyToOne UserDb reviewedBy;
+  String rejectionReason;   // obligatorio si REJECTED, ≤ 500
+  Instant filesPurgedAt;    // ver 12.6
+}
+```
+
+Se suma `Trainer.verifiedAt` (`TIMESTAMP NULL`), **desnormalizado**: el directorio lo lee en
+cada página y un join contra el historial de envíos ahí no se justifica. Se llena al aprobar.
+Que un envío posterior sea rechazado no lo vacía, porque sólo se puede reenviar después de un
+rechazo, nunca después de una aprobación. Revocar una verificación es un caso de soporte, no de
+este flujo.
+
+Índice: `(trainer_id, submitted_at DESC)` para el estado actual y `(status, submitted_at)` para
+la cola.
+
+#### Estado que ve el entrenador
+
+Se calcula a partir del último envío:
+
+| Último envío | `status` |
+|---|---|
+| ninguno | `NOT_SUBMITTED` |
+| `PENDING` | `PENDING` |
+| `APPROVED` | `APPROVED` |
+| `REJECTED` | `REJECTED`: puede reenviar |
+
+### 12.2 · Archivos
+
+Se repite exactamente el patrón del comprobante de transferencia (`ProofFileValidator` y
+`BankTransferReviewController#proof`):
+
+- Validación: 5 MB por archivo, `image/jpeg | image/png | image/webp`, con magic bytes.
+- Se guarda **sólo la clave**. Ningún DTO lleva una URL de estos archivos.
+- Los bytes se sirven por `IFileStorageService.load()` detrás de `hasRole('ADMIN')`, con
+  `Content-Disposition: inline` y `Cache-Control: private, no-store`.
+
+**Esto no alcanza con el almacenamiento actual.** Los tres proveedores sirven URLs públicas
+(`/api/files/**` es `permitAll`), así que la clave filtrada equivale al archivo. Para estos
+archivos hace falta privacidad real del lado del almacenamiento: en Cloudinary,
+`type=authenticated` (o una carpeta con acceso restringido); en S3, un bucket sin lectura
+pública. Un `store(…, visibility = PRIVATE)` en la interfaz alcanza.
+
+### 12.3 · Endpoints del entrenador
+
+#### `GET /api/trainer/verification`
+
+```json
+{
+  "status": "REJECTED",
+  "submittedAt": "2026-11-20T14:02:00Z",
+  "reviewedAt": "2026-11-21T09:30:00Z",
+  "rejectionReason": "La foto del dorso está borrosa",
+  "documentNumberLast3": "456"
+}
+```
+
+Con `NOT_SUBMITTED` todos los demás campos son `null`. Nunca devuelve el DNI completo ni las
+imágenes: el entrenador ya las tiene, y esta respuesta pasa por más lugares que el panel de
+admin.
+
+#### `POST /api/trainer/verification` · 201
+
+`multipart/form-data`:
+
+| Parte | Tipo | |
+|---|---|---|
+| `front` | archivo | DNI, frente |
+| `back` | archivo | DNI, dorso |
+| `selfie` | archivo | la persona sosteniendo el DNI |
+| `documentNumber` | texto | 7–8 dígitos (los puntos se quitan) |
+| `legalFirstName` | texto | ≤ 100 |
+| `legalLastName` | texto | ≤ 100 |
+
+Responde el mismo DTO que el `GET`, con `PENDING`.
+
+- `409` si el último envío está `PENDING` o `APPROVED`.
+- `409` si el mismo `documentNumber` ya está **aprobado** para otro entrenador. El mensaje es
+  genérico («No pudimos procesar este documento, escribinos a soporte») y no confirma que
+  exista otra cuenta.
+- Límite: 5 envíos por entrenador cada 24 h (`429`).
+
+### 12.4 · Endpoints de admin
+
+Todos con `@PreAuthorize("hasRole('ADMIN')")` bajo `/api/admin/trainer-verifications`.
+
+#### `GET ?status=PENDING&page&size`
+
+`Page<AdminVerificationSummaryDTO>`, ordenado por `submittedAt` ascendente (el más viejo
+primero, porque es una cola):
+
+```json
+{
+  "id": 31,
+  "trainerId": 12,
+  "trainerFullName": "Laura Gómez",
+  "trainerImageUrl": "https://…",
+  "status": "PENDING",
+  "submittedAt": "2026-11-20T14:02:00Z",
+  "reviewedAt": null,
+  "previousRejections": 1
+}
+```
+
+#### `GET /{id}`
+
+`AdminVerificationDetailDTO`: lo del resumen, más lo necesario para decidir **sin salir del
+diálogo**:
+
+```json
+{
+  "id": 31,
+  "trainerId": 12,
+  "trainerFullName": "Laura Gómez",
+  "trainerImageUrl": "https://…",
+  "trainerEmail": "laura@example.com",
+  "status": "PENDING",
+  "submittedAt": "2026-11-20T14:02:00Z",
+  "reviewedAt": null,
+  "reviewedByName": null,
+  "rejectionReason": null,
+  "previousRejections": 1,
+  "documentNumber": "30123456",
+  "legalFirstName": "Laura Beatriz",
+  "legalLastName": "Gómez",
+  "profile": { "firstName": "Laura", "lastName": "Gómez", "birthDate": "1990-04-12" },
+  "mercadoPago": {
+    "connected": true,
+    "identificationType": "DNI",
+    "identificationNumber": "30123456",
+    "firstName": "LAURA BEATRIZ",
+    "lastName": "GOMEZ"
+  },
+  "filesAvailable": true
+}
+```
+
+`mercadoPago` es `{ "connected": false, … null }` si no vinculó Mercado Pago. El backend **no**
+compara: la comparación (sin tildes ni mayúsculas, nombre contenido en nombre) es una ayuda
+visual en el panel y nunca aprueba sola. `filesAvailable` pasa a `false` cuando las imágenes ya
+se purgaron (12.6).
+
+#### `GET /{id}/files/{front|back|selfie}`
+
+Los bytes de la imagen. `404` si ya se purgaron.
+
+#### `POST /{id}/approve`
+
+Pasa el envío a `APPROVED`, llena `reviewedAt`, `reviewedBy` y `Trainer.verifiedAt`. Responde
+el detalle.
+
+#### `POST /{id}/reject`
+
+```json
+{ "reason": "La foto del dorso está borrosa" }
+```
+
+`reason` es obligatorio (1–500) y lo ve el entrenador.
+
+Las dos acciones responden **`409`** si el envío ya no está `PENDING`, igual que
+`BankTransferReviewController`: dos admins con la cola abierta no pueden pisarse.
+
+Notificación al entrenador en ambos casos (tipos `TRAINER_VERIFICATION_APPROVED` y
+`TRAINER_VERIFICATION_REJECTED`, con el motivo en `metadata`), por el sistema de §4.
+
+### 12.5 · Cruce con Mercado Pago
+
+En `TrainerPaymentAccountService.completeOAuth`, después de canjear el código, se llama a
+`GET https://api.mercadopago.com/users/me` con el token del entrenador y se guardan
+`identification.type`, `identification.number`, `first_name` y `last_name` en
+`TrainerPaymentAccount` (columnas nuevas, nullable). Las cuentas ya vinculadas se completan de
+forma perezosa la primera vez que un admin abre un detalle. Si Mercado Pago falla, el detalle
+sale con esos campos en `null`, y eso no impide revisar.
+
+Es una **señal**: quien cobra con la cuenta de otra persona es exactamente el caso que se busca
+ver, pero hay razones legítimas para una diferencia (cuenta de empresa, apellido de casada).
+
+### 12.6 · Exposición, retención y privacidad
+
+- **`verified: boolean`** (`trainer.verifiedAt != null`) se suma a `TrainerSummaryResponseDTO`,
+  `TrainerDetailResponseDTO`, `PlanInvitationResponseDTO.PartySummary` y
+  `TrainerProfileResponseDTO`. Nunca se expone el DNI ni la fecha de verificación a alumnos.
+- **Retención:** un job diario borra del almacenamiento las tres imágenes 90 días después de
+  `reviewedAt`, llena `filesPurgedAt` y vacía las claves. Se conservan el estado, el número de
+  documento, el nombre legal y quién revisó, que es lo que sirve ante un reclamo.
+- **Baja de cuenta:** las imágenes se borran con la purga de los 30 días, aunque no hayan
+  pasado los 90.
+- **Política de privacidad:** la selfie es un dato biométrico (dato sensible, Ley 25.326).
+  Hay que mencionarlo con finalidad, quién lo ve (sólo el equipo de Mi Entreno) y el plazo de
+  90 días. El formulario del panel ya lo dice y enlaza a la política.
+- **Auditoría:** cada `GET /{id}/files/*` se registra (admin, envío, archivo, hora).
+
+### 12.7 · Qué hace el frontend
+
+- `/dashboard/profile` muestra la tarjeta «Verificación de identidad» (`features/trainer-verification`)
+  con el estado y el formulario de envío. La subida pasa por `POST /api/uploads/verification`,
+  un handler propio que valida las tres imágenes antes de reenviarlas.
+- `/admin/verificaciones` (`features/trainer-verification-admin`) tiene la cola por estado y el
+  diálogo de revisión con las tres imágenes, los datos declarados frente al perfil y frente a
+  Mercado Pago, y aprobar o rechazar con motivo. Las imágenes llegan por
+  `/api/verification-files/{id}/{side}`, que fuerza `Cache-Control: private, no-store`.
+- Mientras el endpoint no exista (`404`), la tarjeta y la cola dicen que la verificación
+  todavía no está disponible, en lugar de mostrar un error.

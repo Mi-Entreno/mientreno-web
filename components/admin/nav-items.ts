@@ -1,4 +1,4 @@
-import { BarChart3, Coins, CreditCard, Receipt, Store } from "lucide-react"
+import { BarChart3, Coins, CreditCard, Receipt, ShieldCheck, Store } from "lucide-react"
 
 import type { NavItem } from "@/components/dashboard/nav-items"
 
@@ -16,9 +16,13 @@ import type { NavItem } from "@/components/dashboard/nav-items"
  *
  * Economía es la de las repes: reglas, topes, ruleta, su tablero y los ajustes
  * de saldo. Antes se cambiaba editando una variable de entorno del backend.
+ *
+ * Verificaciones es la cola de identidad de entrenadores (DNI + selfie): la
+ * plataforma decide quién lleva la insignia «Verificado».
  */
 export const adminNavItems: NavItem[] = [
   { label: "Comercios", href: "/admin/comercios", icon: Store },
+  { label: "Verificaciones", href: "/admin/verificaciones", icon: ShieldCheck },
   { label: "Planes", href: "/admin/planes", icon: CreditCard },
   { label: "Membresías", href: "/admin/membresias", icon: Receipt },
   { label: "Métricas", href: "/admin/metricas", icon: BarChart3 },
