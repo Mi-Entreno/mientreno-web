@@ -14,6 +14,9 @@ export const qk = {
 
   trainerProfile: ["trainer-profile"] as const,
 
+  /** Identity verification as the trainer sees it. The admin queue is under `admin`. */
+  trainerVerification: ["trainer-verification"] as const,
+
   specialties: {
     all: ["specialties"] as const,
     search: (q: string) => ["specialties", "search", q] as const,
@@ -58,6 +61,10 @@ export const qk = {
     economyMetrics: (months: number) => ["admin", "economy", "metrics", months] as const,
     wallets: (search: string) => ["admin", "wallets", search] as const,
     walletHistory: (studentId: number, page: number) => ["admin", "wallet-history", studentId, page] as const,
+    /** Identity verification queue. Approving or rejecting invalidates the prefix. */
+    verifications: ["admin", "verifications"] as const,
+    verificationList: (status: string) => ["admin", "verifications", "list", status] as const,
+    verification: (id: number) => ["admin", "verifications", "detail", id] as const,
   },
 
   /**
