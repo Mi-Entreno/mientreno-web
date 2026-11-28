@@ -113,7 +113,7 @@ export function AuthShellFallback() {
       <div className="mt-8 flex flex-col gap-5">
         <Skeleton className="h-11 w-full" />
         <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-12 w-full" />
+        <Skeleton className="mx-auto h-10 w-full max-w-[400px]" />
       </div>
     </AuthShell>
   )
