@@ -1,14 +1,15 @@
 "use client"
 
-import { Check, Loader2, Search, UserRoundSearch } from "lucide-react"
+import { Check, Search, UserRoundSearch } from "lucide-react"
 
+import { ErrorState } from "@/components/dashboard/error-state"
 import { UserAvatar } from "@/components/shared/user-avatar"
 import { Badge } from "@/components/ui/badge"
+import { BarsLoader } from "@/components/ui/bars-loader"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ApiError } from "@/core/http/errors"
 import { cn } from "@/lib/utils"
 import { useStudentSearch } from "../hooks/use-student-search"
 import {
@@ -62,7 +63,7 @@ export function StudentSearchPanel({
           />
         </div>
         <p className="text-caption text-muted-foreground">
-          Se buscan alumnos registrados en Mi Entreno. Escribe al menos{" "}
+          Se buscan alumnos registrados en Mi Entreno. Escribí al menos{" "}
           {MIN_SEARCH_LENGTH} caracteres.
         </p>
       </div>
@@ -91,7 +92,7 @@ export function StudentSearchPanel({
       {!search.isIdle && !search.isLoading && !search.isError && search.candidates.length === 0 && (
         <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
           <p className="text-body text-muted-foreground text-pretty">
-            Ningún alumno coincide con “{debouncedTerm}”. Comprueba el correo con el que se
+            Ningún alumno coincide con “{debouncedTerm}”. Revisá el correo con el que se
             registró.
           </p>
         </div>
@@ -118,7 +119,7 @@ export function StudentSearchPanel({
               disabled={search.isFetchingNextPage}
               onClick={() => search.fetchNextPage()}
             >
-              {search.isFetchingNextPage && <Loader2 className="size-4 animate-spin" />}
+              {search.isFetchingNextPage && <BarsLoader />}
               {search.isFetchingNextPage ? "Cargando…" : "Cargar más"}
             </Button>
           )}
@@ -130,21 +131,12 @@ export function StudentSearchPanel({
 
 /**
  * A 404 here is not "no results" — it is the endpoint itself missing, which is
- * exactly the state this feature ships in until the backend adds it. Saying so
- * beats "no se ha encontrado el recurso", which reads as a broken search.
+ * the state this feature ships in until the backend adds it. `userMessage`
+ * turns that into "todavía no está disponible" rather than "no encontramos
+ * nada", which would read as a search that works and found no one.
  */
 function SearchError({ error }: { error: unknown }) {
-  const isMissingEndpoint = error instanceof ApiError && error.status === 404
-
-  return (
-    <p className="rounded-lg border border-error/40 bg-error-surface p-3 text-body text-error-text text-pretty">
-      {isMissingEndpoint
-        ? "La búsqueda de alumnos aún no está disponible en el servidor (GET /api/users/students/search). Está especificada en BACKEND_REQUIREMENTS.md §3.1."
-        : error instanceof ApiError
-          ? error.message
-          : "No se ha podido buscar alumnos."}
-    </p>
-  )
+  return <ErrorState error={error} context="load" inline />
 }
 
 function CandidateRow({
@@ -170,8 +162,8 @@ function CandidateRow({
         onClick={() => onSelect(candidate)}
         className={cn(
           "flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors",
-          "focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-          selected ? "border-primary bg-primary/10" : "border-border bg-card hover:border-input",
+          "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          selected ? "border-primary bg-primary/10" : "border-border bg-card hover:border-border-dark",
           blocked !== null && "cursor-not-allowed opacity-60 hover:border-border",
         )}
       >

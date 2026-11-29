@@ -1,9 +1,11 @@
 "use client"
 
-import { Bell, CheckCheck, Loader2 } from "lucide-react"
+import { Bell, CheckCheck } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 
+import { ErrorState } from "@/components/dashboard/error-state"
+import { BarsLoader } from "@/components/ui/bars-loader"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -41,7 +43,7 @@ export function NotificationBell() {
         {unread > 0 && (
           <span
             aria-hidden
-            className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-4 text-primary-foreground"
+            className="absolute -right-1 -top-1 flex min-h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-caption leading-none font-semibold text-primary-foreground"
           >
             {badgeLabel(unread)}
           </span>
@@ -79,18 +81,18 @@ function NotificationPanel({ onNavigate }: { onNavigate: () => void }) {
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-2">
         {list.isLoading && (
           <p className="flex items-center gap-2 text-body text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
+            <BarsLoader />
             Cargando…
           </p>
         )}
 
         {list.isError && (
-          <p className="text-body text-error-text">No se han podido cargar.</p>
+          <ErrorState error={list.error} onRetry={() => list.refetch()} inline />
         )}
 
         {!list.isLoading && latest.length === 0 && (
           <p className="rounded-lg border border-dashed border-border p-4 text-body text-muted-foreground">
-            No tienes notificaciones.
+            No tenés notificaciones.
           </p>
         )}
 
@@ -100,7 +102,9 @@ function NotificationPanel({ onNavigate }: { onNavigate: () => void }) {
               <NotificationItem
                 key={notification.id}
                 notification={notification}
-                isPending={markRead.isPending}
+                // Sólo la fila en vuelo: `isPending` a secas desactivaba el
+                // botón de todas las no leídas a la vez.
+                isPending={markRead.isPending && markRead.variables === notification.id}
                 onMarkRead={(id) => markRead.mutate(id)}
                 onNavigate={onNavigate}
               />
@@ -125,7 +129,7 @@ function NotificationPanel({ onNavigate }: { onNavigate: () => void }) {
             disabled={markAll.isPending}
             onClick={() => markAll.mutate()}
           >
-            {markAll.isPending && <Loader2 className="size-4 animate-spin" />}
+            {markAll.isPending && <BarsLoader />}
             <CheckCheck className="size-4" />
             Marcar todas
           </Button>

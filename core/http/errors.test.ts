@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { ApiError, normalizeError, readErrorBody } from "./errors"
+import { ApiError, normalizeError, readErrorBody, unclaimedFieldErrors } from "./errors"
 
 /**
  * Fixtures copied from the two shapes `GlobalExceptionHandler` actually emits.
@@ -61,13 +61,13 @@ describe("normalizeError", () => {
   it("falls back to Spanish copy when the body carries no message", () => {
     expect(normalizeError(404, undefined)).toMatchObject({
       kind: "business",
-      message: "No se ha encontrado el recurso",
+      message: "No encontramos lo que buscabas",
     })
   })
 
   it("ignores a blank upstream message", () => {
     expect(normalizeError(500, { message: "   " })).toMatchObject({
-      message: "Error interno del servidor",
+      message: "Estamos teniendo un pequeño inconveniente",
     })
   })
 })
@@ -103,7 +103,7 @@ describe("readErrorBody", () => {
     const body = await readErrorBody(new Response("<html>404</html>", { status: 404 }))
 
     expect(new ApiError(normalizeError(404, body)).message).toBe(
-      "No se ha encontrado el recurso",
+      "No encontramos lo que buscabas",
     )
   })
 
@@ -126,5 +126,64 @@ describe("ApiError", () => {
   it("reports no status for a network failure", () => {
     const error = new ApiError({ kind: "network", message: "sin conexión" })
     expect(error.status).toBeNull()
+  })
+})
+
+describe("unclaimedFieldErrors", () => {
+  it("returns the messages no field on the form renders", () => {
+    // The path-keyed shape `MethodArgumentNotValidException` produces for a
+    // nested list — the case that used to leave the plan editors silent.
+    const fields = {
+      title: "El título es obligatorio",
+      "days[0].exercises[1].name": "El nombre es obligatorio",
+      "days[2].label": "Demasiado largo",
+    }
+
+    expect(unclaimedFieldErrors(fields, ["title", "days", "exercises"])).toEqual([
+      "El nombre es obligatorio",
+      "Demasiado largo",
+    ])
+  })
+
+  it("is empty when the form claims every key", () => {
+    expect(unclaimedFieldErrors({ title: "Obligatorio" }, ["title"])).toEqual([])
+  })
+
+  it("is empty for a failure that carries no field errors", () => {
+    expect(unclaimedFieldErrors(new ApiError(normalizeError(409, undefined)).fieldErrors, [])).toEqual(
+      [],
+    )
+  })
+})
+
+describe("the paywall (402 PREMIUM_REQUIRED)", () => {
+  it("keeps what the paywall needs: feature, limit, usage and the plan to upgrade to", () => {
+    const error = new ApiError(
+      normalizeError(402, {
+        message: "Alcanzaste el límite de tu plan para alumnos activos (10 alumnos).",
+        status: 402,
+        code: "PREMIUM_REQUIRED",
+        feature: "TRAINER_MAX_ACTIVE_STUDENTS",
+        limit: 10,
+        current: 10,
+        upgradePlanCode: "TRAINER_PRO",
+      }),
+    )
+
+    expect(error.kind).toBe("premium")
+    expect(error.premium).toEqual({
+      feature: "TRAINER_MAX_ACTIVE_STUDENTS",
+      limit: 10,
+      current: 10,
+      upgradePlanCode: "TRAINER_PRO",
+    })
+    expect(error.message).toBe("Alcanzaste el límite de tu plan para alumnos activos (10 alumnos).")
+  })
+
+  it("treats a 402 that does not say it is the paywall as a plain business error", () => {
+    const error = new ApiError(normalizeError(402, { message: "Pago requerido", status: 402 }))
+
+    expect(error.kind).toBe("business")
+    expect(error.premium).toBeNull()
   })
 })

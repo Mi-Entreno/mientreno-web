@@ -6,7 +6,9 @@ import { useMemo } from "react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
+import { PersonalDataForm } from "@/features/user/components/personal-data-form"
 import { useUserProfile } from "@/features/user/hooks/use-user"
+import { VerificationCard } from "@/features/trainer-verification/components/verification-card"
 import {
   useCompleteTrainerProfile,
   useTrainerProfile,
@@ -50,6 +52,8 @@ export function TrainerProfileScreen() {
 
   const isCreating = profile.data === null
   const forcedByGuard = params.get("complete") === "1"
+  // Set by `useCompleteTrainerProfile` when the deferred photo upload failed.
+  const photoFailed = params.get("foto") === "error"
 
   const initialValues = useMemo<TrainerProfileFormValues>(
     () => (profile.data ? toFormValues(profile.data) : BLANK_FORM),
@@ -80,9 +84,9 @@ export function TrainerProfileScreen() {
     return (
       <Alert variant="destructive">
         <AlertCircle className="size-4" />
-        <AlertTitle>No se ha podido cargar tu perfil</AlertTitle>
+        <AlertTitle>No pudimos cargar tu perfil</AlertTitle>
         <AlertDescription>
-          Vuelve a intentarlo en unos instantes. Si el problema continúa, comprueba tu conexión.
+          Volvé a intentarlo en unos instantes. Si el problema sigue, revisá tu conexión.
         </AlertDescription>
       </Alert>
     )
@@ -93,18 +97,68 @@ export function TrainerProfileScreen() {
       {isCreating ? (
         <Alert>
           <AlertCircle className="size-4" />
-          <AlertTitle>Completa tu perfil profesional</AlertTitle>
+          <AlertTitle>Completá tu perfil profesional</AlertTitle>
           <AlertDescription>
             {forcedByGuard
               ? "Necesitas un perfil profesional antes de gestionar alumnos y planes."
-              : "Aún no has creado tu perfil profesional. Solo se crea una vez."}
+              : "Todavía no creaste tu perfil profesional. Solo se crea una vez."}
           </AlertDescription>
         </Alert>
       ) : (
         profile.data && <ProfileStats profile={profile.data} />
       )}
 
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
+      {!isCreating && photoFailed && (
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Tu perfil se creó, pero la foto no se subió</AlertTitle>
+          <AlertDescription>Probá subirla de nuevo desde “Perfil profesional”.</AlertDescription>
+        </Alert>
+      )}
+
+      {/*
+        Personal data used to live on /dashboard/settings, which meant a trainer
+        edited "who I am" in one place and "what students see" in another —
+        including two separate photo fields for the same person. Editing is all
+        here now; settings keeps configuration and shortcuts.
+
+        Hidden while creating, because `POST /complete` asks for the identity
+        fields itself and the account form would be a second, conflicting copy.
+      */}
+      {!isCreating && (
+        <section className="flex flex-col gap-4">
+          <div>
+            <h2 className="font-heading text-subtitle font-semibold tracking-tight">
+              Datos personales
+            </h2>
+            <p className="mt-1 text-body text-muted-foreground">
+              Tu nombre y tus datos de contacto. El correo y el teléfono no se cambian desde acá.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
+            <PersonalDataForm />
+          </div>
+        </section>
+      )}
+
+      {/*
+        Next to personal data because it is about the same thing: who this
+        person is. Hidden while creating — there is no trainer to verify yet.
+      */}
+      {!isCreating && <VerificationCard />}
+
+      <section className="flex flex-col gap-4">
+        {!isCreating && (
+          <div>
+            <h2 className="font-heading text-subtitle font-semibold tracking-tight">
+              Perfil profesional
+            </h2>
+            <p className="mt-1 text-body text-muted-foreground">
+              Tu foto, tu presentación y tus credenciales: esto es lo que ven tus alumnos.
+            </p>
+          </div>
+        )}
+        <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
         <TrainerProfileForm
           // Remounts when the mode flips, so the form reseeds from the new data.
           key={isCreating ? "complete" : "edit"}
@@ -113,15 +167,16 @@ export function TrainerProfileScreen() {
           initialIdentity={initialIdentity}
           isPending={update.isPending || complete.isPending}
           error={update.error ?? complete.error}
-          onSubmit={(values, identity) => {
+          onSubmit={(values, identity, avatarFile) => {
             if (isCreating) {
-              complete.mutate({ values, identity })
+              complete.mutate({ values, identity, avatarFile })
             } else {
               update.mutate(values)
             }
           }}
         />
-      </div>
+        </div>
+      </section>
     </div>
   )
 }

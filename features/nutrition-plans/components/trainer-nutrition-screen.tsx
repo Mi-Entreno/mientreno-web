@@ -3,17 +3,19 @@
 import { ArrowRight, Salad, Users } from "lucide-react"
 import Link from "next/link"
 
+import { ErrorState } from "@/components/dashboard/error-state"
 import { EmptyState } from "@/components/dashboard/empty-state"
 import { UserAvatar } from "@/components/shared/user-avatar"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatDate } from "@/lib/format"
+import { StudentAllergies } from "@/features/students/components/student-allergies"
 import { useTrainerStudentNutrition } from "../hooks/use-nutrition-plans"
 import { sumMealMacros, type StudentNutritionSummary } from "../model/nutrition-plan.model"
 
 /** Consolidated view from `GET /api/nutrition-plans/trainer/students`. */
 export function TrainerNutritionScreen() {
-  const { data, isLoading, isError } = useTrainerStudentNutrition()
+  const { data, isLoading, isError, error, refetch } = useTrainerStudentNutrition()
 
   if (isLoading) {
     return (
@@ -28,7 +30,7 @@ export function TrainerNutritionScreen() {
   }
 
   if (isError) {
-    return <p className="text-body text-error-text">No se han podido cargar los planes.</p>
+    return <ErrorState error={error} onRetry={() => refetch()} />
   }
 
   const rows = data ?? []
@@ -37,7 +39,7 @@ export function TrainerNutritionScreen() {
     return (
       <EmptyState
         icon={Users}
-        title="Aún no tienes alumnos activos"
+        title="Todavía no tenés alumnos activos"
         description="Cuando un alumno se suscriba podrás asignarle un plan nutricional."
       />
     )
@@ -89,7 +91,7 @@ function NutritionRow({ row }: { row: StudentNutritionSummary }) {
     <li>
       <Link
         href={`/dashboard/students/${row.subscriptionId}?tab=nutrition`}
-        className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-input focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-border-dark focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <UserAvatar name={row.studentName} src={row.studentAvatarUrl} className="size-10" />
 
@@ -109,6 +111,7 @@ function NutritionRow({ row }: { row: StudentNutritionSummary }) {
               Sin plan nutricional
             </p>
           )}
+          <StudentAllergies allergies={row.allergies} compact />
         </div>
 
         <ArrowRight className="size-4 shrink-0 text-muted-foreground" />

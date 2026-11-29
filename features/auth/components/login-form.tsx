@@ -4,16 +4,28 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Mail } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
 
+import { isBrandSignupEnabled } from "@/core/config/features"
+
+import type { SignInResult } from "../api/auth.repository"
+import { useFinishSignIn } from "../hooks/use-finish-sign-in"
 import { emailSchema } from "../model/password"
 import { AuthField } from "./auth-field"
+import {
+  AUDIENCES,
+  BRAND_AUDIENCE,
+  TRAINER_AUDIENCE,
+  loginCopyFor,
+  type AudienceId,
+} from "../model/audience"
 import { AuthShell } from "./auth-shell"
 import { AuthSubmitButton } from "./auth-submit-button"
 import { PasswordField } from "./password-field"
+import { SocialSignIn } from "./social-sign-in"
 
 const schema = z.object({
   email: emailSchema,
@@ -22,30 +34,49 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>
 
-/** Shape returned by `app/api/auth/login/route.ts` — never includes tokens. */
-interface LoginResult {
-  email: string
-  firstName: string | null
-  profileCompleted: boolean
-  accountVerified: boolean
-  message?: string
-}
+/** `SignInResult`, plus the error message a failed response carries instead. */
+type LoginResult = SignInResult & { message?: string }
 
-export function LoginForm() {
+/**
+ * Both audiences use this form; only the pitch and the links change.
+ *
+ * Takes the audience **id** and not the copy object. The pages that render this
+ * are server components and `AudienceCopy` carries Lucide icons, which are
+ * functions: handing one across the server/client boundary fails the build with
+ * "Functions cannot be passed directly to Client Components". A string crosses
+ * fine and the lookup happens here, on the client, where the icons already live.
+ *
+ * Sin `audience` la pantalla es neutra, y ése es el caso de `/login`. Antes el
+ * default era `"trainer"`, así que el botón "Ingresar" de la portada llevaba a
+ * una pantalla titulada "Iniciá sesión en tu panel" con el pitch de entrenador
+ * al lado: un comercio con cuenta creída llegaba ahí y asumía que se había
+ * equivocado de puerta. No se había equivocado — el formulario ya lo dejaba
+ * entrar y lo mandaba a `/comercio`. Era un problema de cartel, no de ruteo, y
+ * se arregla sacando el cartel, no agregando una pregunta previa.
+ *
+ * Where the user ends up after signing in is `useFinishSignIn`'s call, shared
+ * with the Google / Apple buttons.
+ */
+export function LoginForm({ audience: audienceId }: { audience?: AudienceId }) {
+  // `null` es la puerta neutra, no un id inválido: sólo `/login` la usa.
+  const audience = audienceId ? (AUDIENCES[audienceId] ?? TRAINER_AUDIENCE) : null
+  const copy = loginCopyFor(audience)
   const router = useRouter()
   const params = useSearchParams()
   const [submitting, setSubmitting] = useState(false)
+  const finishSignIn = useFinishSignIn(audience)
 
   const guardError = params.get("error")
   const justVerified = params.get("verified") === "1"
 
   useEffect(() => {
-    // The route guard redirects here with `?error=role` for a non-trainer.
+    // The guard redirects here with `?error=role` for an account that belongs
+    // to neither panel — in practice, a student's.
     if (guardError === "role") {
-      toast.error("Esta cuenta no es de entrenador. Usa la aplicación para alumnos.")
+      toast.error("Esta cuenta es de alumno. Usá la aplicación móvil para entrenar.")
     }
     if (justVerified) {
-      toast.success("Cuenta verificada. Ya puedes iniciar sesión.")
+      toast.success("Cuenta verificada. Ya podés iniciar sesión.")
     }
   }, [guardError, justVerified])
 
@@ -77,31 +108,17 @@ export function LoginForm() {
         return
       }
 
-      // `loginUser` issues tokens regardless of verification, so an unverified
-      // trainer gets a valid session — but most flows expect a verified
-      // account, so finish that first.
+      // An unverified account comes back without tokens, so there is no session
+      // to use yet: finish verification first.
       if (!data.accountVerified) {
         toast.warning("Tu cuenta aún no está verificada")
         router.push(`/verify-otp?email=${encodeURIComponent(values.email)}`)
         return
       }
 
-      // Most of the API is unusable until the professional profile exists, and
-      // the route guard enforces the same rule server-side.
-      if (!data.profileCompleted) {
-        router.push("/dashboard/profile?complete=1")
-        router.refresh()
-        return
-      }
-
-      toast.success(
-        data.firstName ? `Bienvenido de nuevo, ${data.firstName}` : "Bienvenido de nuevo",
-      )
-      const from = params.get("from")
-      router.push(from && from.startsWith("/dashboard") ? from : "/dashboard")
-      router.refresh()
+      finishSignIn(data)
     } catch {
-      toast.error("No se pudo conectar con el servidor")
+      toast.error("Estamos teniendo un pequeño inconveniente. Intentá nuevamente en unos minutos.")
     } finally {
       setSubmitting(false)
     }
@@ -109,18 +126,33 @@ export function LoginForm() {
 
   return (
     <AuthShell
-      title="Inicia sesión en tu panel"
-      description="Gestiona tus alumnos, planes y programas en un solo lugar."
+      brand={copy.brand}
+      title={copy.title}
+      description={copy.description}
       footer={
-        <>
-          ¿Aún no tienes cuenta?{" "}
-          <Link
-            href="/register"
-            className="font-semibold text-primary-text underline underline-offset-4 hover:text-foreground"
-          >
-            Crea una
-          </Link>
-        </>
+        audience?.id === "brand" && !isBrandSignupEnabled() ? null : audience ? (
+          <>
+            ¿Aún no tenés cuenta?{" "}
+            <RegisterLink href={audience.registerHref}>Creá una</RegisterLink>
+          </>
+        ) : (
+          // Acá sí hay que elegir, y por eso son dos enlaces y no uno: el
+          // registro pega a `/auth/trainer/register` o a `/auth/brand/register`
+          // según el público, y equivocarse crea la cuenta con el rol que no es.
+          // Sin registro de comercios no queda nada que elegir.
+          isBrandSignupEnabled() ? (
+            <>
+              ¿Aún no tenés cuenta? Creá una como{" "}
+              <RegisterLink href={TRAINER_AUDIENCE.registerHref}>entrenador</RegisterLink> o como{" "}
+              <RegisterLink href={BRAND_AUDIENCE.registerHref}>comercio</RegisterLink>.
+            </>
+          ) : (
+            <>
+              ¿Aún no tenés cuenta?{" "}
+              <RegisterLink href={TRAINER_AUDIENCE.registerHref}>Creá una</RegisterLink>
+            </>
+          )
+        )
       }
     >
       <form onSubmit={handleSubmit(onSubmit)} className="mt-8 flex flex-col gap-5" noValidate>
@@ -153,7 +185,7 @@ export function LoginForm() {
                   href="/forgot-password"
                   className="text-caption font-medium text-muted-foreground underline underline-offset-4 hover:text-primary-text"
                 >
-                  ¿Has olvidado tu contraseña?
+                  ¿Olvidaste tu contraseña?
                 </Link>
               }
             />
@@ -164,6 +196,22 @@ export function LoginForm() {
           Iniciar sesión
         </AuthSubmitButton>
       </form>
+
+      {/* A new account made here is a trainer, so the merchant door does not offer it. */}
+      {audience?.id !== "brand" && (
+        <SocialSignIn onSignedIn={finishSignIn} disabled={submitting} />
+      )}
     </AuthShell>
+  )
+}
+
+function RegisterLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="font-semibold text-primary-text underline underline-offset-4 hover:text-foreground"
+    >
+      {children}
+    </Link>
   )
 }

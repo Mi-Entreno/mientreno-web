@@ -1,6 +1,7 @@
-import { ArrowRight, Loader2 } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import type { ReactNode } from "react"
 
+import { BarsLoader } from "@/components/ui/bars-loader"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -16,10 +17,13 @@ interface AuthSubmitButtonProps {
 /**
  * The one call to action on each auth screen.
  *
- * Taller than the kit's `lg` button and carrying a green glow, because on these
- * pages it is the primary object rather than one control among many. The arrow
- * only appears at rest: swapping it for the spinner keeps the label from
- * shifting sideways mid-submit.
+ * Sized like the "Continuar con Google / Apple" buttons below it: 40px tall and
+ * at most 400px wide, which is as far as Google's rendered button goes (GIS caps
+ * `large` at 40px and refuses widths over 400px). It used to be 48px and full
+ * card width, so the three stacked buttons looked mismatched; Google's cannot
+ * grow, so this one shrinks. The green glow is what keeps it the primary
+ * action. The arrow only appears at rest: swapping it for the spinner keeps the
+ * label from shifting sideways mid-submit.
  */
 export function AuthSubmitButton({
   pending,
@@ -34,13 +38,13 @@ export function AuthSubmitButton({
       size="lg"
       disabled={pending || disabled}
       className={cn(
-        "mt-1 h-12 w-full gap-2 text-body-lg shadow-[0_10px_24px_-12px_var(--brand-green)] transition-shadow hover:shadow-[0_14px_30px_-12px_var(--brand-green)] disabled:shadow-none",
+        "mx-auto mt-1 h-10 w-full max-w-[400px] gap-2 text-body-lg shadow-[0_10px_24px_-12px_var(--brand-green)] transition-shadow hover:shadow-[0_14px_30px_-12px_var(--brand-green)] disabled:shadow-none",
         className,
       )}
     >
       {pending ? (
         <>
-          <Loader2 className="size-4 animate-spin" />
+          <BarsLoader />
           {pendingLabel ?? children}
         </>
       ) : (

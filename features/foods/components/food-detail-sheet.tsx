@@ -1,9 +1,11 @@
 "use client"
 
-import { Loader2, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 import { useState } from "react"
 
+import { ErrorState } from "@/components/dashboard/error-state"
 import { Badge } from "@/components/ui/badge"
+import { BarsLoader } from "@/components/ui/bars-loader"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -41,7 +43,7 @@ interface FoodDetailSheetProps {
 }
 
 export function FoodDetailSheet({ foodId, onOpenChange, onPick }: FoodDetailSheetProps) {
-  const { data, isLoading, isError } = useFood(foodId)
+  const { data, isLoading, isError, error, refetch } = useFood(foodId)
   const [quantity, setQuantity] = useState("100")
   const [unit, setUnit] = useState("g")
 
@@ -77,12 +79,12 @@ export function FoodDetailSheet({ foodId, onOpenChange, onPick }: FoodDetailShee
         <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-2">
           {isLoading && (
             <p className="flex items-center gap-2 text-body text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
+              <BarsLoader />
               Cargando ficha…
             </p>
           )}
 
-          {isError && <p className="text-body text-error-text">No se ha podido cargar el alimento.</p>}
+          {isError && <ErrorState error={error} onRetry={() => refetch()} inline />}
 
           {data && (
             <>
@@ -119,8 +121,8 @@ export function FoodDetailSheet({ foodId, onOpenChange, onPick }: FoodDetailShee
                           value={unit}
                           onChange={(event) => setUnit(event.target.value)}
                           className={cn(
-                            "h-9 rounded-lg border border-input bg-transparent px-2 text-body",
-                            "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                            "h-9 rounded-lg border border-border-dark bg-transparent px-2 text-body",
+                            "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                           )}
                         >
                           {UNITS.map((option) => (
@@ -154,7 +156,7 @@ export function FoodDetailSheet({ foodId, onOpenChange, onPick }: FoodDetailShee
           <SheetFooter>
             <Button onClick={add}>
               <Plus className="size-4" />
-              Añadir a la comida
+              Agregar a la comida
             </Button>
           </SheetFooter>
         )}

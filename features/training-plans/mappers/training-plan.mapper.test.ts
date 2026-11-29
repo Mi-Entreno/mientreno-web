@@ -35,6 +35,13 @@ const RESPONSE: TrainingPlanResponseDTO = {
           catalogExerciseId: 77,
           muscleGroup: "Quadriceps",
           equipment: "Machine",
+          // Deliberately out of order, and with a different target per set.
+          plannedSets: [
+            { id: 3, setNumber: 3, targetReps: 8, targetWeightValue: 110, targetWeightUnit: "KG", restSeconds: null },
+            { id: 1, setNumber: 1, targetReps: 10, targetWeightValue: 120, targetWeightUnit: "KG", restSeconds: null },
+            { id: 2, setNumber: 2, targetReps: 10, targetWeightValue: 120, targetWeightUnit: "KG", restSeconds: null },
+            { id: 4, setNumber: 4, targetReps: 6, targetWeightValue: 100, targetWeightUnit: "KG", restSeconds: null },
+          ],
         },
         {
           id: 30,
@@ -51,6 +58,14 @@ const RESPONSE: TrainingPlanResponseDTO = {
           catalogExerciseId: null,
           muscleGroup: null,
           equipment: null,
+          plannedSets: [1, 2, 3, 4, 5].map((setNumber) => ({
+            id: setNumber,
+            setNumber,
+            targetReps: 5,
+            targetWeightValue: null,
+            targetWeightUnit: "BODYWEIGHT" as const,
+            restSeconds: null,
+          })),
         },
       ],
     },
@@ -101,7 +116,7 @@ describe("toEditorPlan", () => {
     const editor = toEditorPlan(toTrainingPlan(RESPONSE))
     const bodyweight = editor.days[1].exercises[0]
 
-    expect(bodyweight.weightValue).toBe("")
+    expect(bodyweight.sets.every((set) => set.weightValue === "")).toBe(true)
     expect(bodyweight.restSeconds).toBe("")
     expect(bodyweight.weightUnit).toBe("BODYWEIGHT")
   })
@@ -122,8 +137,16 @@ describe("toPlanBody", () => {
         label: "Torso",
         restDay: false,
         exercises: [
-          { ...emptyExercise(), name: "Press banca", sets: "4", reps: "8", weightValue: "60,5", weightUnit: "KG" },
-          { ...emptyExercise(), catalogExerciseId: 12, name: "Remo", sets: "", reps: "" },
+          {
+            ...emptyExercise(),
+            name: "Press banca",
+            weightUnit: "KG",
+            sets: [
+              { key: nextKey("set"), reps: "8", weightValue: "60,5", duration: "" },
+              { key: nextKey("set"), reps: "6", weightValue: "65", duration: "" },
+            ],
+          },
+          { ...emptyExercise(), catalogExerciseId: 12, name: "Remo", sets: [{ key: nextKey("set"), reps: "", weightValue: "", duration: "" }] },
         ],
       },
       {
@@ -157,14 +180,47 @@ describe("toPlanBody", () => {
 
   it("accepts a comma decimal separator for the weight", () => {
     expect(toPlanBody(plan).days[0].exercises[0].weightValue).toBe(60.5)
+    expect(toPlanBody(plan).days[0].exercises[0].plannedSets?.[0].targetWeightValue).toBe(60.5)
+  })
+
+  it("sends one plannedSet per row, numbered by position", () => {
+    const exercise = toPlanBody(plan).days[0].exercises[0]
+
+    expect(exercise.plannedSets).toEqual([
+      {
+        setNumber: 1,
+        targetReps: 8,
+        targetWeightValue: 60.5,
+        targetWeightUnit: "KG",
+        restSeconds: null,
+        targetDurationSeconds: null,
+      },
+      {
+        setNumber: 2,
+        targetReps: 6,
+        targetWeightValue: 65,
+        targetWeightUnit: "KG",
+        restSeconds: null,
+        targetDurationSeconds: null,
+      },
+    ])
+  })
+
+  it("keeps the flat summary in sync with the sets", () => {
+    // It is what any consumer still on the old contract reads.
+    const exercise = toPlanBody(plan).days[0].exercises[0]
+
+    expect(exercise.sets).toBe(2)
+    expect(exercise.reps).toBe(8)
+    expect(exercise.weightValue).toBe(60.5)
   })
 
   it("nulls unset numbers rather than sending zero or NaN", () => {
     const exercise = toPlanBody(plan).days[0].exercises[1]
 
-    expect(exercise.sets).toBeNull()
     expect(exercise.reps).toBeNull()
     expect(exercise.weightUnit).toBeNull()
+    expect(exercise.plannedSets?.[0].targetReps).toBeNull()
   })
 
   it("keeps the catalogue link so the backend can snapshot the title", () => {
@@ -191,5 +247,82 @@ describe("toCreateRequest", () => {
 
     expect(request.subscriptionId).toBe(42)
     expect(request.title).toBe("Plan")
+  })
+})
+
+describe("cardio round trip", () => {
+  it("sends per-set durations and no reps or load", () => {
+    const body = toPlanBody({
+      title: "Cardio",
+      notes: "",
+      days: [
+        {
+          key: nextKey("day"),
+          label: "Día 1",
+          restDay: false,
+          exercises: [
+            {
+              ...emptyExercise(),
+              name: "Cinta",
+              trackingMode: "DURATION",
+              weightUnit: "KG",
+              sets: [
+                { key: nextKey("set"), reps: "10", weightValue: "20", duration: "5" },
+                { key: nextKey("set"), reps: "", weightValue: "", duration: "2:30" },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+
+    const exercise = body.days[0].exercises[0]
+    expect(exercise.trackingMode).toBe("DURATION")
+    expect(exercise.reps).toBeNull()
+    expect(exercise.weightUnit).toBeNull()
+    expect(exercise.durationSeconds).toBe(300)
+    expect(exercise.plannedSets?.map((set) => set.targetDurationSeconds)).toEqual([300, 150])
+    expect(exercise.plannedSets?.every((set) => set.targetReps === null && set.targetWeightValue === null)).toBe(true)
+  })
+
+  it("reads the mode and per-set durations back into the editor", () => {
+    const plan = toTrainingPlan({
+      ...RESPONSE,
+      days: [
+        {
+          id: 1,
+          dayNumber: 1,
+          label: "Cardio",
+          restDay: false,
+          exercises: [
+            {
+              ...RESPONSE.days[0].exercises[0],
+              trackingMode: "DURATION",
+              plannedSets: [
+                {
+                  id: 1,
+                  setNumber: 1,
+                  targetReps: null,
+                  targetWeightValue: null,
+                  targetWeightUnit: null,
+                  restSeconds: null,
+                  targetDurationSeconds: 330,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+
+    const editor = toEditorPlan(plan)
+    expect(editor.days[0].exercises[0].trackingMode).toBe("DURATION")
+    expect(editor.days[0].exercises[0].sets[0].duration).toBe("5:30")
+  })
+
+  it("defaults a response without trackingMode to REPS_WEIGHT", () => {
+    const exercises = toTrainingPlan(RESPONSE).days.flatMap((day) => day.exercises)
+    expect(exercises.length).toBeGreaterThan(0)
+    expect(exercises.every((exercise) => exercise.trackingMode === "REPS_WEIGHT")).toBe(true)
   })
 })

@@ -6,7 +6,7 @@ import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ExerciseVideosSheet } from "@/features/exercises/components/exercise-videos-sheet"
-import type { PlanExercise, TrainingPlan } from "../model/training-plan.model"
+import { formatDuration, type PlanExercise, type TrainingPlan } from "../model/training-plan.model"
 
 /**
  * Read-only rendering of a plan version.
@@ -114,12 +114,12 @@ function ExerciseView({
       <div className="mt-2 flex items-center gap-2">
         <Button variant="ghost" size="sm" onClick={onManageVideos}>
           <Film className="size-4" />
-          {exercise.mediaUrl ? "Ver y gestionar vídeos" : "Añadir vídeo"}
+          {exercise.mediaUrl ? "Ver y gestionar videos" : "Agregar video"}
         </Button>
         {exercise.mediaUrl && (
           <Badge variant="secondary" className="gap-1">
             <Video className="size-3" />
-            Con vídeo
+            Con video
           </Badge>
         )}
       </div>
@@ -127,22 +127,70 @@ function ExerciseView({
   )
 }
 
+/**
+ * Reps across the sets: "4 × 10" when every set matches, "10/10/8/6" when they
+ * do not. Collapsing to the first set would hide exactly the progression that
+ * per-set targets exist to express.
+ */
+function describeReps(exercise: PlanExercise): string | null {
+  const sets = exercise.plannedSets
+  if (sets.length === 0) {
+    return exercise.reps !== null ? `${exercise.reps} reps` : null
+  }
+
+  const reps = sets.map((set) => set.reps)
+  if (reps.some((value) => value === null)) return `${sets.length} series`
+
+  return reps.every((value) => value === reps[0]) ? `${sets.length} × ${reps[0]}` : reps.join("/")
+}
+
+/** Single load when the sets agree, a range when they do not. */
+function describeWeight(exercise: PlanExercise): string | null {
+  if (exercise.weightUnit === "BODYWEIGHT") return "Peso corporal"
+
+  const suffix = exercise.weightUnit === "LB" ? " lb" : " kg"
+  const weights = exercise.plannedSets
+    .map((set) => set.weightValue)
+    .filter((value): value is number => value !== null)
+
+  if (weights.length === 0) {
+    return exercise.weightValue !== null ? `${exercise.weightValue}${suffix}` : null
+  }
+
+  const min = Math.min(...weights)
+  const max = Math.max(...weights)
+  return min === max ? `${min}${suffix}` : `${min}-${max}${suffix}`
+}
+
+/** Cardio: "3 × 5:00" when every set matches, "5:00/3:00/1:00" when they do not. */
+function describeDuration(exercise: PlanExercise): string | null {
+  const durations = exercise.plannedSets.map((set) => set.durationSeconds)
+  if (durations.length === 0) {
+    return exercise.durationSeconds !== null ? formatDuration(exercise.durationSeconds) : null
+  }
+  if (durations.some((value) => value === null)) return `${durations.length} series`
+
+  const formatted = durations.map((value) => formatDuration(value ?? 0))
+  return formatted.every((value) => value === formatted[0])
+    ? `${durations.length} × ${formatted[0]}`
+    : formatted.join("/")
+}
+
 function buildSpecs(exercise: PlanExercise): string[] {
   const specs: string[] = []
 
-  if (exercise.sets !== null && exercise.reps !== null) {
-    specs.push(`${exercise.sets} × ${exercise.reps}`)
-  } else if (exercise.sets !== null) {
-    specs.push(`${exercise.sets} series`)
-  } else if (exercise.reps !== null) {
-    specs.push(`${exercise.reps} reps`)
+  if (exercise.trackingMode === "DURATION") {
+    const duration = describeDuration(exercise)
+    if (duration) specs.push(duration)
+    if (exercise.restSeconds !== null) specs.push(`descanso ${exercise.restSeconds}s`)
+    return specs
   }
 
-  if (exercise.weightUnit === "BODYWEIGHT") {
-    specs.push("Peso corporal")
-  } else if (exercise.weightValue !== null) {
-    specs.push(`${exercise.weightValue}${exercise.weightUnit === "LB" ? " lb" : " kg"}`)
-  }
+  const reps = describeReps(exercise)
+  if (reps) specs.push(reps)
+
+  const weight = describeWeight(exercise)
+  if (weight) specs.push(weight)
 
   if (exercise.durationSeconds !== null) specs.push(`${exercise.durationSeconds}s`)
   if (exercise.restSeconds !== null) specs.push(`descanso ${exercise.restSeconds}s`)

@@ -1,15 +1,16 @@
 "use client"
 
-import { Loader2 } from "lucide-react"
 import { useState, type FormEvent } from "react"
 
-import { ImageUrlField } from "@/components/shared/image-url-field"
+import { ErrorState } from "@/components/dashboard/error-state"
 import { GENDER_OPTIONS, OptionGroup } from "@/components/shared/option-group"
+import { BarsLoader } from "@/components/ui/bars-loader"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ApiError } from "@/core/http/errors"
+import { birthDateError } from "@/lib/minimum-age"
 import { useUpdateUserProfile, useUserProfile } from "../hooks/use-user"
 import type { UserProfileFormValues } from "../mappers/user.mapper"
 import type { UserProfile } from "../model/user.model"
@@ -22,7 +23,7 @@ import type { UserProfile } from "../model/user.model"
  * splits them the same way.
  */
 export function PersonalDataForm() {
-  const { data, isLoading, isError } = useUserProfile()
+  const { data, isLoading, isError, error, refetch } = useUserProfile()
 
   if (isLoading) {
     return <Skeleton className="h-72 w-full rounded-xl" />
@@ -30,7 +31,7 @@ export function PersonalDataForm() {
 
   if (isError || !data) {
     return (
-      <p className="text-body text-error-text">No se han podido cargar tus datos personales.</p>
+      <ErrorState error={error} onRetry={() => refetch()} inline />
     )
   }
 
@@ -47,6 +48,8 @@ function PersonalDataFields({ profile }: { profile: UserProfile }) {
     birthDate: profile.birthDate,
     gender: profile.gender,
     country: profile.country,
+    // Not editable here: the single photo field lives on the professional
+    // profile. Echoed back so saving these fields does not wipe it.
     avatarPath: profile.avatarPath ?? "",
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -65,6 +68,8 @@ function PersonalDataFields({ profile }: { profile: UserProfile }) {
     const found: Record<string, string> = {}
     if (!values.firstName.trim()) found.firstName = "El nombre es obligatorio"
     if (!values.lastName.trim()) found.lastName = "Los apellidos son obligatorios"
+    const birthError = birthDateError(values.birthDate, { required: false })
+    if (birthError) found.birthDate = birthError
 
     setErrors(found)
     if (Object.keys(found).length > 0) return
@@ -109,7 +114,7 @@ function PersonalDataFields({ profile }: { profile: UserProfile }) {
           <Label htmlFor="pd-email">Correo electrónico</Label>
           <Input id="pd-email" value={profile.email} disabled readOnly />
           <p className="text-caption text-muted-foreground">
-            El correo no se puede cambiar desde aquí.
+            El correo no se puede cambiar desde acá.
           </p>
         </div>
 
@@ -117,7 +122,7 @@ function PersonalDataFields({ profile }: { profile: UserProfile }) {
           <Label htmlFor="pd-phone">Teléfono</Label>
           <Input id="pd-phone" value={profile.phone} disabled readOnly />
           <p className="text-caption text-muted-foreground">
-            El teléfono no se puede cambiar desde aquí.
+            El teléfono no se puede cambiar desde acá.
           </p>
         </div>
 
@@ -130,6 +135,7 @@ function PersonalDataFields({ profile }: { profile: UserProfile }) {
             disabled={update.isPending}
             onChange={(event) => patch({ birthDate: event.target.value || null })}
           />
+          {allErrors.birthDate && <p className="text-body text-error-text">{allErrors.birthDate}</p>}
         </div>
 
         <div className="flex flex-col gap-2">
@@ -156,17 +162,9 @@ function PersonalDataFields({ profile }: { profile: UserProfile }) {
         />
       </div>
 
-      <ImageUrlField
-        id="pd-avatar"
-        label="Foto de perfil"
-        value={values.avatarPath}
-        disabled={update.isPending}
-        onChange={(avatarPath) => patch({ avatarPath })}
-      />
-
       <div className="flex justify-end">
         <Button type="submit" disabled={update.isPending}>
-          {update.isPending && <Loader2 className="size-4 animate-spin" />}
+          {update.isPending && <BarsLoader />}
           Guardar datos
         </Button>
       </div>

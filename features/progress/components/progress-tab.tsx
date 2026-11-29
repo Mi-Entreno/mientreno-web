@@ -3,6 +3,7 @@
 import { LineChart, TrendingDown, TrendingUp } from "lucide-react"
 import { useMemo, useState } from "react"
 
+import { ErrorState } from "@/components/dashboard/error-state"
 import { EmptyState } from "@/components/dashboard/empty-state"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -37,7 +38,7 @@ import { ProgressDetailSheet } from "./progress-detail-sheet"
  * chart only shows on hover.
  */
 export function ProgressTab({ subscriptionId }: { subscriptionId: number }) {
-  const { data, isLoading, isError } = useProgressHistory(subscriptionId)
+  const { data, isLoading, isError, error, refetch } = useProgressHistory(subscriptionId)
   const [measureKey, setMeasureKey] = useState<MeasureKey>("weightKg")
   const [detailId, setDetailId] = useState<number | null>(null)
 
@@ -52,7 +53,7 @@ export function ProgressTab({ subscriptionId }: { subscriptionId: number }) {
   }
 
   if (isError) {
-    return <p className="text-body text-error-text">No se ha podido cargar el progreso.</p>
+    return <ErrorState error={error} onRetry={() => refetch()} />
   }
 
   if (entries.length === 0) {
@@ -60,7 +61,7 @@ export function ProgressTab({ subscriptionId }: { subscriptionId: number }) {
       <EmptyState
         icon={LineChart}
         title="Este alumno aún no ha registrado progreso"
-        description="Cuando anote su peso o sus medidas desde la aplicación, aparecerán aquí."
+        description="Cuando anote su peso o sus medidas desde la aplicación, aparecerán acá."
       />
     )
   }
@@ -77,7 +78,7 @@ export function ProgressTab({ subscriptionId }: { subscriptionId: number }) {
               type="button"
               aria-pressed={active}
               onClick={() => setMeasureKey(option.key)}
-              className="rounded-full focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <Badge variant={active ? "default" : "secondary"} className="cursor-pointer">
                 {option.label}
@@ -121,7 +122,7 @@ export function ProgressTab({ subscriptionId }: { subscriptionId: number }) {
       <section className="flex flex-col gap-3">
         <h3 className="font-heading text-subtitle font-semibold tracking-tight">Historial</h3>
         <div className="overflow-x-auto rounded-xl border border-border">
-          <Table>
+          <Table label="Historial de mediciones">
             <TableHeader>
               <TableRow>
                 <TableHead>Fecha</TableHead>
@@ -162,7 +163,7 @@ function ProgressRow({ entry, onOpen }: { entry: ProgressEntry; onOpen: () => vo
           onOpen()
         }
       }}
-      className="cursor-pointer focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
       <TableCell className="font-medium whitespace-nowrap">
         {formatDate(entry.recordedAt)}

@@ -1,16 +1,17 @@
 "use client"
 
-import { Loader2 } from "lucide-react"
 import { useState, type FormEvent } from "react"
 
-import { ImageUrlField } from "@/components/shared/image-url-field"
+import { ImageUploadField } from "@/components/shared/image-upload-field"
 import { GENDER_OPTIONS, OptionGroup } from "@/components/shared/option-group"
+import { BarsLoader } from "@/components/ui/bars-loader"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
 import { ApiError } from "@/core/http/errors"
+import { birthDateError } from "@/lib/minimum-age"
 import { SpecialtyTagsInput } from "@/features/specialties/components/specialty-tags-input"
 import type {
   CompleteProfileIdentityValues,
@@ -31,7 +32,15 @@ interface TrainerProfileFormProps {
   initialIdentity?: CompleteProfileIdentityValues
   isPending: boolean
   error?: unknown
-  onSubmit: (values: TrainerProfileFormValues, identity: CompleteProfileIdentityValues) => void
+  /**
+   * `avatarFile` is only set in `complete` mode: there the photo is held back
+   * and uploaded after the profile exists (see `useCompleteTrainerProfile`).
+   */
+  onSubmit: (
+    values: TrainerProfileFormValues,
+    identity: CompleteProfileIdentityValues,
+    avatarFile: File | null,
+  ) => void
 }
 
 const EMPTY_IDENTITY: CompleteProfileIdentityValues = {
@@ -55,6 +64,7 @@ export function TrainerProfileForm({
     initialIdentity ?? EMPTY_IDENTITY,
   )
   const [errors, setErrors] = useState<Errors>({})
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
 
   // Bean-validation 400s come back as a field -> message map. Showing them
   // inline beats a toast, since they are per-field by construction.
@@ -71,19 +81,22 @@ export function TrainerProfileForm({
     if (mode === "complete") {
       if (!identity.firstName.trim()) found.firstName = "El nombre es obligatorio"
       if (!identity.lastName.trim()) found.lastName = "Los apellidos son obligatorios"
+      // Required since the backend enforces the minimum age on completion.
+      const birthError = birthDateError(identity.birthDate, { required: true })
+      if (birthError) found.birthDate = birthError
     }
 
     if (values.basePrice.trim()) {
       const price = Number(values.basePrice.replace(",", "."))
-      if (!Number.isFinite(price)) found.basePrice = "Introduce un número válido"
+      if (!Number.isFinite(price)) found.basePrice = "Ingresá un número válido"
       else if (price < 0) found.basePrice = "La tarifa no puede ser negativa"
     }
 
     if (values.experienceYears.trim()) {
       const years = Number(values.experienceYears)
-      if (!Number.isInteger(years)) found.experienceYears = "Introduce un número entero de años"
+      if (!Number.isInteger(years)) found.experienceYears = "Ingresá un número entero de años"
       else if (years < 0) found.experienceYears = "Los años no pueden ser negativos"
-      else if (years > 80) found.experienceYears = "Introduce un valor realista"
+      else if (years > 80) found.experienceYears = "Ingresá un valor realista"
     }
 
     // `name` is the only @NotBlank field on CertificationRequestDTO. A row with
@@ -104,7 +117,7 @@ export function TrainerProfileForm({
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (!validate()) return
-    onSubmit(values, identity)
+    onSubmit(values, identity, avatarFile)
   }
 
   return (
@@ -154,7 +167,9 @@ export function TrainerProfileForm({
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label htmlFor="birthDate">Fecha de nacimiento</Label>
+              <Label htmlFor="birthDate">
+                Fecha de nacimiento <span className="text-error-text">*</span>
+              </Label>
               <Input
                 id="birthDate"
                 type="date"
@@ -164,6 +179,9 @@ export function TrainerProfileForm({
                   setIdentity((current) => ({ ...current, birthDate: event.target.value }))
                 }
               />
+              {allErrors.birthDate && (
+                <p className="text-body text-error-text">{allErrors.birthDate}</p>
+              )}
             </div>
 
             <div className="flex flex-col gap-2">
@@ -206,12 +224,15 @@ export function TrainerProfileForm({
           </p>
         </div>
 
-        <ImageUrlField
+        <ImageUploadField
           id="avatar"
           label="Foto de perfil"
           value={values.avatarPath}
           disabled={isPending}
           onChange={(value) => patch({ avatarPath: value })}
+          // Before completion there is no `UserDetail` row yet, so
+          // `POST /api/users/me/profile-picture` answers 404 for a new trainer.
+          onDefer={mode === "complete" ? setAvatarFile : undefined}
         />
 
         <div className="flex flex-col gap-2">
@@ -276,7 +297,7 @@ export function TrainerProfileForm({
         <div>
           <h2 className="font-heading text-subtitle font-semibold tracking-tight">Especialidades</h2>
           <p className="mt-1 text-body text-muted-foreground">
-            Escribe las que quieras: los alumnos filtran por estas etiquetas al buscar entrenador.
+            Escribí las que quieras: los alumnos filtran por estas etiquetas al buscar entrenador.
           </p>
         </div>
         <SpecialtyTagsInput
@@ -294,7 +315,7 @@ export function TrainerProfileForm({
             Certificaciones
           </h2>
           <p className="mt-1 text-body text-muted-foreground">
-            Añade titulaciones que respalden tu experiencia.
+            Agregá titulaciones que respalden tu experiencia.
           </p>
         </div>
         <CertificationListEditor
@@ -309,7 +330,7 @@ export function TrainerProfileForm({
 
       <div className="flex justify-end gap-3 border-t border-border pt-6">
         <Button type="submit" size="lg" disabled={isPending}>
-          {isPending && <Loader2 className="size-4 animate-spin" />}
+          {isPending && <BarsLoader />}
           {mode === "complete" ? "Crear perfil" : "Guardar cambios"}
         </Button>
       </div>

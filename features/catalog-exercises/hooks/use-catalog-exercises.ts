@@ -8,32 +8,12 @@ import { qk } from "@/core/http/query-keys"
 import { catalogExercisesRepository } from "../api/catalog-exercises.repository"
 import type { CatalogExercise, CatalogSearchParams } from "../model/catalog-exercise.model"
 
-/**
- * Filter options.
- *
- * The catalogue is imported reference data that only changes when the importer
- * runs, so this is cached for the whole session. It also feeds the filter UI,
- * whose values must match the stored strings exactly — the backend compares
- * them with `=`.
- */
-export function useCatalogFilters() {
-  return useQuery({
-    queryKey: qk.catalogExercises.filters,
-    queryFn: () => catalogExercisesRepository.getFilters(),
-    staleTime: Infinity,
-    gcTime: Infinity,
-  })
-}
-
 /** Paginated search, flattened for infinite scrolling. */
 export function useCatalogSearch(params: CatalogSearchParams) {
   const query = useInfiniteQuery({
-    queryKey: qk.catalogExercises.search({
-      search: params.search.trim(),
-      muscleGroup: params.muscleGroup,
-      equipment: params.equipment,
-    }),
-    queryFn: ({ pageParam }) => catalogExercisesRepository.search(params, pageParam),
+    queryKey: qk.catalogExercises.search({ search: params.search.trim() }),
+    queryFn: ({ pageParam, signal }) =>
+      catalogExercisesRepository.search(params, pageParam, undefined, signal),
     initialPageParam: 0,
     getNextPageParam: nextPageParam,
     staleTime: 5 * 60_000,
@@ -49,6 +29,8 @@ export function useCatalogSearch(params: CatalogSearchParams) {
     totalItems: query.data?.pages[0]?.totalItems ?? 0,
     isLoading: query.isLoading,
     isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
     hasNextPage: query.hasNextPage,
     isFetchingNextPage: query.isFetchingNextPage,
     fetchNextPage: query.fetchNextPage,

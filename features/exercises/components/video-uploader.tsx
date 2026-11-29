@@ -1,8 +1,9 @@
 "use client"
 
-import { Loader2, Upload } from "lucide-react"
+import { Upload } from "lucide-react"
 import { useRef, useState } from "react"
 
+import { BarsLoader } from "@/components/ui/bars-loader"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useUploadExerciseVideo } from "../hooks/use-exercises"
@@ -61,11 +62,11 @@ export function VideoUploader({ exerciseId }: { exerciseId: number }) {
         onClick={() => inputRef.current?.click()}
       >
         {upload.isPending ? (
-          <Loader2 className="size-4 animate-spin" />
+          <BarsLoader />
         ) : (
           <Upload className="size-4" />
         )}
-        {upload.isPending ? `Subiendo… ${upload.progress}%` : "Subir vídeo"}
+        {upload.isPending ? `Subiendo… ${upload.progress}%` : "Subir video"}
       </Button>
 
       {upload.isPending && (
@@ -87,7 +88,7 @@ export function VideoUploader({ exerciseId }: { exerciseId: number }) {
       {rejection && <p className="text-body text-error-text">{rejection}</p>}
 
       <p className="text-caption text-muted-foreground text-pretty">
-        Formatos admitidos: {VIDEO_EXTENSIONS.join(", ")}. Máximo 100 MB. El último vídeo subido
+        Formatos admitidos: {VIDEO_EXTENSIONS.join(", ")}. Máximo 100 MB. El último video subido
         pasa a ser el que ve el alumno en el ejercicio.
       </p>
     </div>

@@ -7,15 +7,15 @@ import {
   CreditCard,
   ExternalLink,
   Link2Off,
-  Loader2,
   ShieldCheck,
 } from "lucide-react"
 import { useState } from "react"
 
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog"
+import { ErrorState } from "@/components/dashboard/error-state"
+import { BarsLoader } from "@/components/ui/bars-loader"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ApiError } from "@/core/http/errors"
 import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import {
@@ -50,7 +50,7 @@ export function MercadoPagoScreen() {
   return (
     <div className="flex flex-col gap-8">
       <p className="text-body text-muted-foreground text-pretty">
-        Mercado Pago es el proveedor de pagos de Mi Entreno. Vincula tu cuenta para que los
+        Mercado Pago es el proveedor de pagos de Mi Entreno. Vinculá tu cuenta para que los
         alumnos que acepten uno de tus planes puedan pagarlo y el dinero se acredite directamente
         en tu cuenta.
       </p>
@@ -62,7 +62,9 @@ export function MercadoPagoScreen() {
 
         {connection.isLoading && <Skeleton className="h-44 w-full rounded-2xl" />}
 
-        {connection.isError && <ConnectionError error={connection.error} />}
+        {connection.isError && (
+          <ConnectionError error={connection.error} onRetry={() => connection.refetch()} />
+        )}
 
         {connection.data && (
           <ConnectionCard
@@ -93,18 +95,8 @@ export function MercadoPagoScreen() {
   )
 }
 
-function ConnectionError({ error }: { error: unknown }) {
-  const missingEndpoint = error instanceof ApiError && error.status === 404
-
-  return (
-    <p className="rounded-lg border border-error/40 bg-error-surface p-3 text-body text-error-text text-pretty">
-      {missingEndpoint
-        ? "La integración con Mercado Pago aún no está disponible en el servidor (GET /api/payments/mercadopago/connection). Está especificada en BACKEND_REQUIREMENTS.md §5."
-        : error instanceof ApiError
-          ? error.message
-          : "No se ha podido consultar el estado de tu cuenta de Mercado Pago."}
-    </p>
-  )
+function ConnectionError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  return <ErrorState error={error} context="load" onRetry={onRetry} inline />
 }
 
 const TONE_RING: Record<string, string> = {
@@ -164,7 +156,7 @@ function ConnectionCard({
           {(!linked || needsReconnect(connection)) && (
             <Button onClick={onConnect} disabled={connecting}>
               {connecting ? (
-                <Loader2 className="size-4 animate-spin" />
+                <BarsLoader />
               ) : (
                 <ArrowUpRight className="size-4" />
               )}
@@ -217,7 +209,7 @@ function ConnectionCard({
           <ShieldCheck className="mt-0.5 size-4 shrink-0" />
           <span className="text-pretty">
             Te llevaremos a Mercado Pago para que autorices a Mi Entreno. Nunca vemos ni
-            guardamos tu contraseña: solo un permiso que puedes retirar cuando quieras.
+            guardamos tu contraseña: solo un permiso que podés retirar cuando quieras.
           </span>
         </p>
       )}

@@ -1,13 +1,15 @@
 "use client"
 
-import { Loader2, Mail, MailCheck } from "lucide-react"
+import { Mail, MailCheck } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 import { toast } from "sonner"
 
+import { BarsLoader } from "@/components/ui/bars-loader"
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/core/http/errors"
+import { specificMessage } from "@/core/http/user-message"
 import { OTP_EXPIRY_MINUTES, OTP_LENGTH } from "../dto/auth.dto"
 import { useResendOtp, useVerifyOtp } from "../hooks/use-auth-actions"
 import { useResendCooldown } from "../hooks/use-resend-cooldown"
@@ -29,6 +31,14 @@ export function VerifyOtpForm() {
   const params = useSearchParams()
 
   const [email, setEmail] = useState(params.get("email") ?? "")
+
+  // Which login screen to return to. The registration form carries it in
+  // `?next` so a merchant does not land on the trainer door after verifying.
+  // Allowlisted rather than trusted: `next` comes from the URL bar, and a bare
+  // redirect to whatever it says is an open redirect.
+  const nextLogin = LOGIN_PATHS.has(params.get("next") ?? "")
+    ? (params.get("next") as string)
+    : "/login"
   const [code, setCode] = useState("")
 
   const verify = useVerifyOtp()
@@ -45,12 +55,12 @@ export function VerifyOtpForm() {
       {
         onSuccess: (result) => {
           toast.success(result?.message ?? "Cuenta verificada")
-          router.push(`/login?verified=1&email=${encodeURIComponent(email.trim())}`)
+          router.push(`${nextLogin}?verified=1&email=${encodeURIComponent(email.trim())}`)
         },
         onError: (error) => {
           setCode("")
           toast.error(
-            error instanceof ApiError ? error.message : "No se ha podido verificar el código",
+            specificMessage(error) ?? "No pudimos verificar el código. Volvé a intentarlo.",
           )
         },
       },
@@ -59,14 +69,14 @@ export function VerifyOtpForm() {
 
   function handleResend() {
     if (!email.trim()) {
-      toast.error("Introduce tu correo para reenviar el código")
+      toast.error("Ingresá tu correo para reenviar el código")
       return
     }
 
     resend.mutate(email, {
       onSuccess: () => {
         cooldown.start()
-        toast.success("Te hemos enviado un código nuevo")
+        toast.success("Te enviamos un código nuevo")
       },
       onError: (error) => {
         if (error instanceof ApiError && error.status === 429) {
@@ -79,11 +89,11 @@ export function VerifyOtpForm() {
         if (error instanceof ApiError && error.status === 409) {
           // "La cuenta ya está verificada" — nothing left to do here.
           toast.info(error.message)
-          router.push("/login")
+          router.push(nextLogin)
           return
         }
         toast.error(
-          error instanceof ApiError ? error.message : "No se ha podido reenviar el código",
+          specificMessage(error) ?? "No pudimos reenviar el código. Volvé a intentarlo.",
         )
       },
     })
@@ -91,8 +101,8 @@ export function VerifyOtpForm() {
 
   return (
     <AuthShell
-      title="Verifica tu correo"
-      description={`Introduce el código de ${OTP_LENGTH} dígitos que te hemos enviado. Caduca en ${OTP_EXPIRY_MINUTES} minutos.`}
+      title="Verificá tu correo"
+      description={`Ingresá el código de ${OTP_LENGTH} dígitos que te enviamos. Vence en ${OTP_EXPIRY_MINUTES} minutos.`}
       footer={
         <Link
           href="/login"
@@ -156,7 +166,7 @@ export function VerifyOtpForm() {
             disabled={resend.isPending || cooldown.isCoolingDown}
             onClick={handleResend}
           >
-            {resend.isPending && <Loader2 className="size-4 animate-spin" />}
+            {resend.isPending && <BarsLoader />}
             {cooldown.isCoolingDown ? `Reenviar en ${cooldown.secondsLeft}s` : "Reenviar código"}
           </Button>
         </div>
@@ -164,3 +174,12 @@ export function VerifyOtpForm() {
     </AuthShell>
   )
 }
+
+/**
+ * The only destinations `?next` may name.
+ *
+ * A closed set and not a "starts with /" check: the second lets anyone craft a
+ * verification link that dumps the user anywhere in the app, and eventually
+ * off it.
+ */
+const LOGIN_PATHS = new Set(["/login", "/comercio/login"])

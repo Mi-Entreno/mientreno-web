@@ -1,8 +1,10 @@
 "use client"
 
-import { Bell, CheckCheck, Loader2 } from "lucide-react"
+import { Bell, CheckCheck } from "lucide-react"
 
+import { ErrorState } from "@/components/dashboard/error-state"
 import { EmptyState } from "@/components/dashboard/empty-state"
+import { BarsLoader } from "@/components/ui/bars-loader"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -24,13 +26,13 @@ export function NotificationsScreen() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-body text-muted-foreground">
           {unread > 0
-            ? `Tienes ${unread} ${unread === 1 ? "notificación sin leer" : "notificaciones sin leer"}.`
+            ? `Tenés ${unread} ${unread === 1 ? "notificación sin leer" : "notificaciones sin leer"}.`
             : "Estás al día."}
         </p>
 
         {unread > 0 && (
           <Button variant="outline" disabled={markAll.isPending} onClick={() => markAll.mutate()}>
-            {markAll.isPending && <Loader2 className="size-4 animate-spin" />}
+            {markAll.isPending && <BarsLoader />}
             <CheckCheck className="size-4" />
             Marcar todas como leídas
           </Button>
@@ -48,14 +50,14 @@ export function NotificationsScreen() {
       )}
 
       {list.isError && (
-        <p className="text-body text-error-text">No se han podido cargar las notificaciones.</p>
+        <ErrorState error={list.error} onRetry={() => list.refetch()} />
       )}
 
       {!list.isLoading && !list.isError && list.notifications.length === 0 && (
         <EmptyState
           icon={Bell}
-          title="No tienes notificaciones"
-          description="Te avisaremos aquí cuando un alumno se suscriba a uno de tus planes."
+          title="No tenés notificaciones"
+          description="Te avisaremos acá cuando un alumno se suscriba a uno de tus planes."
         />
       )}
 
@@ -66,7 +68,9 @@ export function NotificationsScreen() {
               <NotificationItem
                 key={notification.id}
                 notification={notification}
-                isPending={markRead.isPending}
+                // Sólo la fila en vuelo: `isPending` a secas desactivaba el
+                // botón de todas las no leídas a la vez.
+                isPending={markRead.isPending && markRead.variables === notification.id}
                 onMarkRead={(id) => markRead.mutate(id)}
               />
             ))}
@@ -79,7 +83,7 @@ export function NotificationsScreen() {
               disabled={list.isFetchingNextPage}
               onClick={() => list.fetchNextPage()}
             >
-              {list.isFetchingNextPage && <Loader2 className="size-4 animate-spin" />}
+              {list.isFetchingNextPage && <BarsLoader />}
               {list.isFetchingNextPage ? "Cargando…" : "Cargar más"}
             </Button>
           )}

@@ -1,9 +1,11 @@
 "use client"
 
-import { Dumbbell, Loader2, Plus, SearchX } from "lucide-react"
+import { Dumbbell, Plus, SearchX } from "lucide-react"
 
+import { ErrorState } from "@/components/dashboard/error-state"
 import { EmptyState } from "@/components/dashboard/empty-state"
 import { Badge } from "@/components/ui/badge"
+import { BarsLoader } from "@/components/ui/bars-loader"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { CatalogExercise } from "../model/catalog-exercise.model"
@@ -13,11 +15,13 @@ interface ExerciseListProps {
   totalItems: number
   isLoading: boolean
   isError: boolean
+  error?: unknown
+  onRetry?: () => void
   hasNextPage: boolean
   isFetchingNextPage: boolean
   onLoadMore: () => void
   onSelect: (exercise: CatalogExercise) => void
-  /** Label of the per-row action. "Ver" when browsing, "Añadir" when picking. */
+  /** Label of the per-row action. "Ver" when browsing, "Agregar" when picking. */
   actionLabel?: string
   actionIcon?: "view" | "add"
 }
@@ -27,6 +31,8 @@ export function ExerciseList({
   totalItems,
   isLoading,
   isError,
+  error,
+  onRetry,
   hasNextPage,
   isFetchingNextPage,
   onLoadMore,
@@ -47,7 +53,7 @@ export function ExerciseList({
   }
 
   if (isError) {
-    return <p className="text-body text-error-text">No se ha podido cargar el catálogo.</p>
+    return <ErrorState error={error} onRetry={onRetry} inline />
   }
 
   if (exercises.length === 0) {
@@ -55,7 +61,7 @@ export function ExerciseList({
       <EmptyState
         icon={SearchX}
         title="Ningún ejercicio coincide"
-        description="Prueba con otro término o quita alguno de los filtros."
+        description="Probá con otro término o agregalo como ejercicio personalizado."
       />
     )
   }
@@ -112,7 +118,7 @@ export function ExerciseList({
           disabled={isFetchingNextPage}
           onClick={onLoadMore}
         >
-          {isFetchingNextPage && <Loader2 className="size-4 animate-spin" />}
+          {isFetchingNextPage && <BarsLoader />}
           {isFetchingNextPage ? "Cargando…" : "Cargar más"}
         </Button>
       )}

@@ -1,15 +1,16 @@
 "use client"
 
-import { Dumbbell, History, Pencil, Plus, Trash2 } from "lucide-react"
+import { Dumbbell, Pencil} from "lucide-react"
 import { useState } from "react"
 
+import { ErrorState } from "@/components/dashboard/error-state"
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog"
 import { EmptyState } from "@/components/dashboard/empty-state"
+import { PlanVersionHistory } from "@/components/shared/plan-version-history"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatDate } from "@/lib/format"
-import { cn } from "@/lib/utils"
 import {
   useCurrentTrainingPlan,
   useDeleteTrainingPlanVersion,
@@ -19,6 +20,7 @@ import {
 } from "../hooks/use-training-plans"
 import { toEditorPlan } from "../mappers/training-plan.mapper"
 import { emptyPlan, type EditorPlan, type TrainingPlan } from "../model/training-plan.model"
+import { PlanTemplatesBar } from "@/features/plan-templates/components/plan-templates-bar"
 import { PlanView } from "./plan-view"
 import { TrainingPlanEditor } from "./training-plan-editor"
 
@@ -55,12 +57,18 @@ export function TrainingPlanTab({ subscriptionId }: { subscriptionId: number }) 
   }
 
   if (current.isError) {
-    return <p className="text-body text-error-text">No se ha podido cargar el plan.</p>
+    return <ErrorState error={current.error} onRetry={() => current.refetch()} />
   }
 
   // ── Editing ───────────────────────────────────────────────────────────────
   if (session) {
     return (
+      <div className="flex flex-col gap-4">
+      <PlanTemplatesBar
+        plan={session.draft}
+        disabled={publish.isPending || edit.isPending}
+        onLoad={(draft) => setSession({ ...session, draft })}
+      />
       <TrainingPlanEditor
         value={session.draft}
         onChange={(draft) => setSession({ ...session, draft })}
@@ -85,6 +93,7 @@ export function TrainingPlanTab({ subscriptionId }: { subscriptionId: number }) 
           )
         }}
       />
+      </div>
     )
   }
 
@@ -94,7 +103,7 @@ export function TrainingPlanTab({ subscriptionId }: { subscriptionId: number }) 
       <EmptyState
         icon={Dumbbell}
         title="Este alumno aún no tiene plan"
-        description="Crea el primero para que aparezca en su aplicación. Al publicarlo recibirá una notificación."
+        description="Creá el primero para que aparezca en su aplicación. Al publicarlo recibirá una notificación."
         actionLabel="Crear plan"
         onAction={() => setSession({ draft: emptyPlan(), planId: null, version: null })}
       />
@@ -123,79 +132,41 @@ export function TrainingPlanTab({ subscriptionId }: { subscriptionId: number }) 
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2 sm:shrink-0">
-          {viewing && (
-            <Button
-              variant="outline"
-              onClick={() =>
-                setSession({
-                  draft: toEditorPlan(viewing),
-                  planId: viewing.id,
-                  version: viewing.version,
-                })
-              }
-            >
-              <Pencil className="size-4" />
-              Editar
-            </Button>
-          )}
+        {/*
+          One primary action, not two.
+
+          This header used to offer "Editar" and "Nueva versión" side by side,
+          and the editor behind them offered "Guardar cambios en vN" and
+          "Publicar nueva versión" — four buttons for two outcomes, with nothing
+          on screen explaining the difference between a plan, a routine and a
+          version. Editing already reaches both endings, so the choice belongs
+          where its consequences are visible: inside the editor, next to the
+          draft it applies to.
+        */}
+        {viewing && (
           <Button
+            className="sm:shrink-0"
             onClick={() =>
               setSession({
-                // Seeded from the version on screen: a new block usually starts
-                // from the last one rather than from nothing.
-                draft: viewing ? toEditorPlan(viewing) : emptyPlan(),
-                planId: null,
-                version: null,
+                draft: toEditorPlan(viewing),
+                planId: viewing.id,
+                version: viewing.version,
               })
             }
           >
-            <Plus className="size-4" />
-            Nueva versión
+            <Pencil className="size-4" />
+            Editar plan
           </Button>
-        </div>
+        )}
       </div>
 
-      {versions.length > 1 && (
-        <div className="flex flex-col gap-2">
-          <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
-            <History className="size-3.5" />
-            Historial de versiones
-          </p>
-          <ul className="flex flex-wrap gap-2">
-            {versions.map((plan) => {
-              const active = viewing?.id === plan.id
-              return (
-                <li key={plan.id} className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setViewingId(plan.id)}
-                    className={cn(
-                      "rounded-lg border px-3 py-1.5 text-body transition-colors",
-                      "focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                      active
-                        ? "border-primary bg-primary/10 text-foreground"
-                        : "border-border text-muted-foreground hover:border-input",
-                    )}
-                  >
-                    v{plan.version}
-                    {plan.current && " · actual"}
-                  </button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`Eliminar versión ${plan.version}`}
-                    className="text-error-text focus-visible:text-error-text"
-                    onClick={() => setPendingDelete(plan)}
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      )}
+      <PlanVersionHistory
+        versions={versions}
+        activeId={viewing?.id ?? null}
+        noun="plan"
+        onSelect={setViewingId}
+        onDelete={setPendingDelete}
+      />
 
       {viewing && !viewing.current && (
         <p className="rounded-lg border border-border bg-secondary/50 p-3 text-body text-muted-foreground">

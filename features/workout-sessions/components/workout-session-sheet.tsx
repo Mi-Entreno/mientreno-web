@@ -1,7 +1,8 @@
 "use client"
 
-import { Loader2, Star } from "lucide-react"
+import { Star } from "lucide-react"
 
+import { ErrorState } from "@/components/dashboard/error-state"
 import { Badge } from "@/components/ui/badge"
 import {
   Sheet,
@@ -10,7 +11,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { formatDate } from "@/lib/format"
+import { formatDate, formatDuration } from "@/lib/format"
 import { useWorkoutSession } from "../hooks/use-workout-session"
 import {
   WORKOUT_STATUS_LABELS,
@@ -18,6 +19,7 @@ import {
   totalVolume,
   type WorkoutSet,
 } from "../model/workout-session.model"
+import { BarsLoader } from "@/components/ui/bars-loader"
 
 /**
  * A completed workout session: what the student actually did, set by set.
@@ -32,7 +34,7 @@ export function WorkoutSessionSheet({
   sessionId: number | null
   onOpenChange: (open: boolean) => void
 }) {
-  const { data, isLoading, isError } = useWorkoutSession(sessionId)
+  const { data, isLoading, isError, error, refetch } = useWorkoutSession(sessionId)
 
   const groups = data ? groupSetsByExercise(data.sets) : []
   const volume = data ? totalVolume(data.sets) : null
@@ -52,15 +54,13 @@ export function WorkoutSessionSheet({
         <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-2">
           {isLoading && (
             <p className="flex items-center gap-2 text-body text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
+              <BarsLoader />
               Cargando sesión…
             </p>
           )}
 
           {isError && (
-            <p className="text-body text-error-text">
-              No se ha podido cargar la sesión. Puede que no exista o que no sea de un alumno tuyo.
-            </p>
+            <ErrorState error={error} onRetry={() => refetch()} inline />
           )}
 
           {data && (
@@ -167,7 +167,7 @@ function describeSet(set: WorkoutSet): string {
 
   if (set.repsCompleted !== null) parts.push(`${set.repsCompleted} reps`)
   if (set.weightKg !== null) parts.push(`${set.weightKg} kg`)
-  if (set.durationSeconds !== null) parts.push(`${set.durationSeconds}s`)
+  if (set.durationSeconds !== null) parts.push(formatDuration(set.durationSeconds))
   if (set.difficulty !== null) parts.push(`RPE ${set.difficulty}`)
 
   return parts.length > 0 ? parts.join(" · ") : "Sin datos"

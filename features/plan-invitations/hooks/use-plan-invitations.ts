@@ -4,14 +4,20 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { useMemo } from "react"
 import { toast } from "sonner"
 
-import { ApiError } from "@/core/http/errors"
 import { nextPageParam } from "@/core/http/pagination"
 import { qk } from "@/core/http/query-keys"
+import { isPremiumRequired, specificMessage } from "@/core/http/user-message"
 import { planInvitationsRepository } from "../api/plan-invitations.repository"
 import type { InvitationStatus, PlanInvitation } from "../model/plan-invitation.model"
 
+/**
+ * Every mutation in this file reports through here, so the wording of a
+ * failure is decided in one place — `core/http/user-message.ts` — instead of
+ * forwarding whatever the backend happened to say. `fallback` names the action
+ * that failed, and is used only when the error carries nothing displayable.
+ */
 function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof ApiError ? error.message : fallback
+  return specificMessage(error) ?? fallback
 }
 
 /** Invitations this trainer has sent, optionally narrowed to one status. */
@@ -35,6 +41,7 @@ export function useSentInvitations(status: InvitationStatus | null) {
     isLoading: query.isLoading,
     isError: query.isError,
     error: query.error,
+    refetch: query.refetch,
     hasNextPage: query.hasNextPage,
     isFetchingNextPage: query.isFetchingNextPage,
     fetchNextPage: query.fetchNextPage,
@@ -74,8 +81,12 @@ export function useSendInvitation() {
       toast.success(`Invitación enviada a ${invitation.student.name}`)
     },
 
-    onError: (error) =>
-      toast.error(errorMessage(error, "No se ha podido enviar la invitación")),
+    // The plan's student limit (402) is announced by `providers.tsx` with a
+    // "Ver planes" action; a red toast on top of it would read as a bug.
+    onError: (error) => {
+      if (isPremiumRequired(error)) return
+      toast.error(errorMessage(error, "No pudimos enviar la invitación"))
+    },
   })
 }
 
@@ -91,7 +102,7 @@ export function useCancelInvitation() {
       toast.success("Invitación cancelada")
     },
     onError: (error) =>
-      toast.error(errorMessage(error, "No se ha podido cancelar la invitación")),
+      toast.error(errorMessage(error, "No pudimos cancelar la invitación")),
   })
 }
 
@@ -105,6 +116,6 @@ export function useResendInvitation() {
       toast.success("Invitación reenviada")
     },
     onError: (error) =>
-      toast.error(errorMessage(error, "No se ha podido reenviar la invitación")),
+      toast.error(errorMessage(error, "No pudimos reenviar la invitación")),
   })
 }

@@ -3,12 +3,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
-import { ApiError } from "@/core/http/errors"
 import { qk } from "@/core/http/query-keys"
+import { specificMessage } from "@/core/http/user-message"
 import { mercadoPagoRepository } from "../api/mercado-pago.repository"
 
+/**
+ * Every mutation in this file reports through here, so the wording of a
+ * failure is decided in one place — `core/http/user-message.ts` — instead of
+ * forwarding whatever the backend happened to say. `fallback` names the action
+ * that failed, and is used only when the error carries nothing displayable.
+ */
 function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof ApiError ? error.message : fallback
+  return specificMessage(error) ?? fallback
 }
 
 /**
@@ -42,7 +48,7 @@ export function useConnectMercadoPago() {
       window.location.assign(authorization.authorizationUrl)
     },
     onError: (error) =>
-      toast.error(errorMessage(error, "No se ha podido iniciar la vinculación con Mercado Pago")),
+      toast.error(errorMessage(error, "No pudimos iniciar la vinculación con Mercado Pago")),
   })
 }
 
@@ -71,6 +77,6 @@ export function useDisconnectMercadoPago() {
       toast.success("Cuenta de Mercado Pago desvinculada")
     },
     onError: (error) =>
-      toast.error(errorMessage(error, "No se ha podido desvincular la cuenta")),
+      toast.error(errorMessage(error, "No pudimos desvincular la cuenta")),
   })
 }

@@ -19,7 +19,8 @@ import type { Food, FoodSearchParams } from "../model/food.model"
 export function useFoodSearch(params: FoodSearchParams) {
   const query = useInfiniteQuery({
     queryKey: qk.foods.search({ q: params.search.trim(), category: params.category }),
-    queryFn: ({ pageParam }) => foodsRepository.search(params, pageParam),
+    queryFn: ({ pageParam, signal }) =>
+      foodsRepository.search(params, pageParam, undefined, signal),
     initialPageParam: 0,
     getNextPageParam: nextPageParam,
     staleTime: 5 * 60_000,
@@ -38,6 +39,8 @@ export function useFoodSearch(params: FoodSearchParams) {
     totalItems: query.data?.pages[0]?.totalItems ?? 0,
     isLoading: query.isLoading,
     isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
     hasNextPage: query.hasNextPage,
     isFetchingNextPage: query.isFetchingNextPage,
     fetchNextPage: query.fetchNextPage,

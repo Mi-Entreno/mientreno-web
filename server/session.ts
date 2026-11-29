@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server"
 
 import { decodeAccessToken, type AccessTokenClaims } from "./jwt"
+import { seal, unseal } from "./session-crypto"
 
 /**
  * Session cookie: encoding, options and request-side reads.
@@ -11,15 +12,20 @@ import { decodeAccessToken, type AccessTokenClaims } from "./jwt"
  *
  * ## What the cookie holds
  *
- * Only the two tokens:
+ * Only the two tokens, encrypted with AES-GCM (`server/session-crypto.ts`):
  *
- *     { a: <accessToken>, r: <refreshToken> }
+ *     seal({ a: <accessToken>, r: <refreshToken> })
+ *
+ * Encrypted because the access token carries the login email and first name,
+ * and the cookie used to be plain base64url anyone holding it could read —
+ * while the published cookie policy said it held neither. Encoding and
+ * decoding are async for that reason (Web Crypto has no sync API).
  *
  * Everything else — role, userId, profileCompleted, expiry — is derived by
  * decoding the access token (`server/jwt.ts`). Copying those claims into the
  * cookie alongside the token would mean two sources of truth that drift apart
  * the moment a token is refreshed, and would need signing or encryption to be
- * trustworthy. Deriving them removes both problems: the JWT is issued and
+ * trustworthy. Deriving them removes that problem: the JWT is issued and
  * signed by the backend, so it cannot be edited to say something the backend
  * will honour.
  *
@@ -30,8 +36,25 @@ import { decodeAccessToken, type AccessTokenClaims } from "./jwt"
 
 export const SESSION_COOKIE = "trainer_session"
 
-/** Refresh tokens live 30 days upstream (`RefreshTokenService.EXPIRY_DAYS`). */
-export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30
+/**
+ * How long a session survives without being used.
+ *
+ * Deliberately shorter than the refresh token behind it, which lives 30 days
+ * upstream (`RefreshTokenService.EXPIRY_DAYS`). Matching that number meant a
+ * browser stayed signed in for a month, which is a long time for a panel that
+ * holds other people's health data and a linked payment account.
+ *
+ * It is an **idle** window, not a hard cap. `ensureFreshSession` rewrites the
+ * cookie every time it rotates the access token — which happens on the first
+ * API call after the 30-minute token expires, so on any visit a day or more
+ * apart. A trainer who opens the panel weekly is never signed out; one who
+ * disappears for eight days signs in again.
+ *
+ * The upstream refresh token is not revoked when this lapses: nobody holds it
+ * any more, and it expires on its own. Signing out explicitly *does* revoke it
+ * (`app/auth/logout/route.ts`).
+ */
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7
 
 export interface StoredSession {
   accessToken: string
@@ -42,30 +65,23 @@ export interface Session extends StoredSession {
   claims: AccessTokenClaims
 }
 
-function toBase64Url(value: string): string {
-  const bytes = new TextEncoder().encode(value)
-  let binary = ""
-  for (const byte of bytes) binary += String.fromCharCode(byte)
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+export async function encodeSession(session: StoredSession): Promise<string> {
+  return seal(JSON.stringify({ a: session.accessToken, r: session.refreshToken }))
 }
 
-function fromBase64Url(value: string): string {
-  const padded = value.replace(/-/g, "+").replace(/_/g, "/")
-  const withPadding = padded.padEnd(padded.length + ((4 - (padded.length % 4)) % 4), "=")
-  const binary = atob(withPadding)
-  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0))
-  return new TextDecoder().decode(bytes)
-}
-
-export function encodeSession(session: StoredSession): string {
-  return toBase64Url(JSON.stringify({ a: session.accessToken, r: session.refreshToken }))
-}
-
-export function decodeSession(raw: string | undefined | null): StoredSession | null {
+/**
+ * Null for a missing, tampered or pre-encryption cookie — all of which mean
+ * "sign in again". A missing `SESSION_SECRET` throws instead: that is a
+ * deployment to fix, not a user to sign out.
+ */
+export async function decodeSession(raw: string | undefined | null): Promise<StoredSession | null> {
   if (!raw) return null
 
+  const plaintext = await unseal(raw)
+  if (!plaintext) return null
+
   try {
-    const parsed = JSON.parse(fromBase64Url(raw)) as { a?: unknown; r?: unknown }
+    const parsed = JSON.parse(plaintext) as { a?: unknown; r?: unknown }
     if (typeof parsed.a !== "string" || !parsed.a) return null
 
     return {
@@ -86,19 +102,32 @@ export function hydrate(stored: StoredSession | null): Session | null {
 }
 
 /**
- * Cookie options that work both on a normal deployment and inside the
- * cross-origin preview iframe.
+ * Cookie options.
  *
- * In a cross-site iframe browsers only send `SameSite=None; Secure` cookies —
- * a `Lax` cookie is treated as third-party and dropped, so the route guard
- * would think the user is logged out. Over plain HTTP (local dev) `Secure`
- * cookies are rejected outright, so we fall back to `Lax` there.
+ * `SameSite=Lax` is the CSRF defence the browser gives for free: it withholds
+ * the cookie from cross-site POSTs, form submits included, without the app
+ * having to do anything.
+ *
+ * This used to be `None` on HTTPS, so the session would survive inside the v0
+ * cross-origin preview iframe — a `Lax` cookie is treated as third-party there
+ * and dropped, and the route guard then reads the user as logged out. That
+ * preview is no longer used, and `None` was an expensive way to keep it
+ * working: it switched off the browser's CSRF protection for a cookie that
+ * authenticates a BFF holding other people's health data and a linked payment
+ * account.
+ *
+ * `server/same-origin.ts` checks the request origin as a second layer. Keep
+ * both: this one stops the request from ever being sent, that one stops it from
+ * being honoured if a browser somewhere disagrees about what `Lax` means.
+ *
+ * `Secure` still tracks the scheme — over plain HTTP (local dev) browsers
+ * reject `Secure` cookies outright.
  */
 export function sessionCookieOptions(isHttps: boolean) {
   return {
     httpOnly: true,
     secure: isHttps,
-    sameSite: isHttps ? ("none" as const) : ("lax" as const),
+    sameSite: "lax" as const,
     path: "/",
     maxAge: SESSION_MAX_AGE_SECONDS,
   }
@@ -110,6 +139,6 @@ export function isHttpsRequest(protoHeader: string | null, fallbackProtocol: str
 }
 
 /** Reads the session straight off a request — the only form middleware can use. */
-export function readSessionFromRequest(request: NextRequest): Session | null {
-  return hydrate(decodeSession(request.cookies.get(SESSION_COOKIE)?.value))
+export async function readSessionFromRequest(request: NextRequest): Promise<Session | null> {
+  return hydrate(await decodeSession(request.cookies.get(SESSION_COOKIE)?.value))
 }

@@ -3,8 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
-import { ApiError } from "@/core/http/errors"
 import { qk } from "@/core/http/query-keys"
+import { specificMessage } from "@/core/http/user-message"
 import { nutritionPlansRepository } from "../api/nutrition-plans.repository"
 import type { EditorNutritionPlan } from "../model/nutrition-plan.model"
 
@@ -34,8 +34,14 @@ export function useTrainerStudentNutrition() {
   })
 }
 
+/**
+ * Every mutation in this file reports through here, so the wording of a
+ * failure is decided in one place — `core/http/user-message.ts` — instead of
+ * forwarding whatever the backend happened to say. `fallback` names the action
+ * that failed, and is used only when the error carries nothing displayable.
+ */
 function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof ApiError ? error.message : fallback
+  return specificMessage(error) ?? fallback
 }
 
 export function usePublishNutritionPlan(subscriptionId: number) {
@@ -50,7 +56,7 @@ export function usePublishNutritionPlan(subscriptionId: number) {
       // NutritionPlanService.create sends no notification.
       toast.success(`Versión ${plan.version} publicada`)
     },
-    onError: (error) => toast.error(errorMessage(error, "No se ha podido publicar el plan")),
+    onError: (error) => toast.error(errorMessage(error, "No pudimos publicar el plan")),
   })
 }
 
@@ -77,6 +83,6 @@ export function useDeleteNutritionPlanVersion() {
       queryClient.invalidateQueries({ queryKey: qk.nutritionPlans.all })
       toast.success("Versión eliminada")
     },
-    onError: (error) => toast.error(errorMessage(error, "No se ha podido eliminar la versión")),
+    onError: (error) => toast.error(errorMessage(error, "No pudimos eliminar la versión")),
   })
 }

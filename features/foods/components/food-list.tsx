@@ -1,9 +1,11 @@
 "use client"
 
-import { Apple, Loader2, Plus, SearchX } from "lucide-react"
+import { Apple, Plus, SearchX } from "lucide-react"
 
+import { ErrorState } from "@/components/dashboard/error-state"
 import { EmptyState } from "@/components/dashboard/empty-state"
 import { Badge } from "@/components/ui/badge"
+import { BarsLoader } from "@/components/ui/bars-loader"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Food } from "../model/food.model"
@@ -14,6 +16,8 @@ interface FoodListProps {
   totalItems: number
   isLoading: boolean
   isError: boolean
+  error?: unknown
+  onRetry?: () => void
   hasNextPage: boolean
   isFetchingNextPage: boolean
   onLoadMore: () => void
@@ -27,6 +31,8 @@ export function FoodList({
   totalItems,
   isLoading,
   isError,
+  error,
+  onRetry,
   hasNextPage,
   isFetchingNextPage,
   onLoadMore,
@@ -47,7 +53,7 @@ export function FoodList({
   }
 
   if (isError) {
-    return <p className="text-body text-error-text">No se ha podido cargar el catálogo.</p>
+    return <ErrorState error={error} onRetry={onRetry} inline />
   }
 
   if (foods.length === 0) {
@@ -55,7 +61,7 @@ export function FoodList({
       <EmptyState
         icon={SearchX}
         title="Ningún alimento coincide"
-        description="Prueba con otro nombre o marca."
+        description="Probá con otro nombre o marca."
       />
     )
   }
@@ -113,7 +119,7 @@ export function FoodList({
           disabled={isFetchingNextPage}
           onClick={onLoadMore}
         >
-          {isFetchingNextPage && <Loader2 className="size-4 animate-spin" />}
+          {isFetchingNextPage && <BarsLoader />}
           {isFetchingNextPage ? "Cargando…" : "Cargar más"}
         </Button>
       )}

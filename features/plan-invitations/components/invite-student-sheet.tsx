@@ -1,10 +1,11 @@
 "use client"
 
-import { AlertTriangle, ArrowLeft, Check, Loader2, Send } from "lucide-react"
+import { AlertTriangle, ArrowLeft, Check, Send } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 
 import { UserAvatar } from "@/components/shared/user-avatar"
+import { BarsLoader } from "@/components/ui/bars-loader"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import {
@@ -176,7 +177,7 @@ function InviteWizard({
         {step === "review" ? (
           <Button type="button" onClick={handleSend} disabled={send.isPending}>
             {send.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
+              <BarsLoader />
             ) : (
               <Send className="size-4" />
             )}
@@ -299,7 +300,7 @@ function ReviewStep({
         <p className="flex items-start gap-2 rounded-lg border border-warning bg-warning-surface p-3 text-body text-warning-text">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <span className="text-pretty">
-            Aún no has vinculado tu cuenta de Mercado Pago, así que el alumno no podrá pagar este
+            Todavía no vinculaste tu cuenta de Mercado Pago, así que el alumno no podrá pagar este
             plan al aceptarlo.{" "}
             <Link href="/dashboard/payments" className="font-medium underline underline-offset-4">
               Vincular ahora
@@ -316,7 +317,7 @@ function ReviewStep({
           value={message}
           disabled={disabled}
           maxLength={MAX_MESSAGE_LENGTH}
-          placeholder="Hola, te dejo el plan del que hablamos. Cualquier duda, escríbeme."
+          placeholder="Hola, te dejo el plan del que hablamos. Cualquier duda, escribime."
           onChange={(event) => onMessageChange(event.target.value)}
         />
         <p className="text-caption text-muted-foreground">

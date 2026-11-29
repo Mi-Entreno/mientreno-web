@@ -9,22 +9,32 @@ import { toast } from "sonner"
 
 import { ApiError } from "@/core/http/errors"
 import { useRegister } from "../hooks/use-auth-actions"
+import { useFinishSignIn } from "../hooks/use-finish-sign-in"
 import { registerSchema, type RegisterFormValues } from "../model/password"
 import { AuthField } from "./auth-field"
+import { AUDIENCES, TRAINER_AUDIENCE, type AudienceId } from "../model/audience"
 import { AuthShell } from "./auth-shell"
 import { AuthSubmitButton } from "./auth-submit-button"
+import { LegalConsentField } from "./legal-consent-field"
 import { PasswordField } from "./password-field"
+import { SocialSignIn } from "./social-sign-in"
 
 /**
- * Trainer registration — `POST /auth/trainer/register`.
+ * Registration for either audience — `POST /auth/{trainer,brand}/register`.
  *
- * The endpoint answers `AuthResponseDTO.noToken(...)`: no JWT, no refresh
- * token, and the message "Por favor iniciá sesión". So this never logs the user
- * in; it hands off to email verification and then to the login screen.
+ * Both endpoints answer `AuthResponseDTO.noToken(...)`: no JWT, no refresh
+ * token. So this never logs the user in; it hands off to email verification and
+ * then to the login screen of the audience they came from.
+ *
+ * Takes the audience **id** and not the copy object, for the same reason as
+ * {@link LoginForm}: the copy carries Lucide icons and the pages rendering this
+ * are server components.
  */
-export function RegisterForm() {
+export function RegisterForm({ audience: audienceId = "trainer" }: { audience?: AudienceId }) {
+  const audience = AUDIENCES[audienceId] ?? TRAINER_AUDIENCE
   const router = useRouter()
   const register = useRegister()
+  const finishSignIn = useFinishSignIn(audience)
 
   const {
     register: field,
@@ -34,26 +44,42 @@ export function RegisterForm() {
     formState: { errors },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { email: "", password: "", confirmPassword: "", phone: "" },
+    defaultValues: {
+      email: "",
+      password: "",
+      confirmPassword: "",
+      phone: "",
+      acceptedLegal: false,
+    },
   })
 
   function onSubmit(values: RegisterFormValues) {
     register.mutate(
-      { email: values.email, password: values.password, phone: values.phone },
+      {
+        email: values.email,
+        password: values.password,
+        phone: values.phone,
+        acceptedLegal: values.acceptedLegal,
+        endpoint: audience.registerEndpoint,
+      },
       {
         onSuccess: (result) => {
           if (result.verificationCodeSent) {
-            toast.success("Cuenta creada. Te hemos enviado un código de verificación.")
+            toast.success("Cuenta creada. Te enviamos un código de verificación.")
           } else {
             // Registration succeeded but the code did not go out; the OTP screen
             // exposes a resend button for exactly this.
-            toast.warning("Cuenta creada, pero no hemos podido enviar el código. Pídelo de nuevo.")
+            toast.warning("Cuenta creada, pero no pudimos enviarte el código. Pedilo de nuevo.")
           }
-          router.push(`/verify-otp?email=${encodeURIComponent(result.email)}`)
+          // `next` carries the login screen to return to after verifying, so a
+          // merchant does not land on the trainer door.
+          router.push(
+            `/verify-otp?email=${encodeURIComponent(result.email)}&next=${encodeURIComponent(audience.loginHref)}`,
+          )
         },
         onError: (error) => {
           if (!(error instanceof ApiError)) {
-            toast.error("No se ha podido conectar con el servidor")
+            toast.error("Estamos teniendo un pequeño inconveniente. Intentá nuevamente en unos minutos.")
             return
           }
 
@@ -82,16 +108,17 @@ export function RegisterForm() {
 
   return (
     <AuthShell
-      title="Crea tu cuenta de entrenador"
-      description="Empieza a gestionar tus alumnos, planes y programas."
+      brand={audience.brand}
+      title={audience.registerTitle}
+      description={audience.registerDescription}
       footer={
         <>
-          ¿Ya tienes cuenta?{" "}
+          ¿Ya tenés cuenta?{" "}
           <Link
-            href="/login"
+            href={audience.loginHref}
             className="font-semibold text-primary-text underline underline-offset-4 hover:text-foreground"
           >
-            Inicia sesión
+            Iniciá sesión
           </Link>
         </>
       }
@@ -143,7 +170,7 @@ export function RegisterForm() {
           render={({ field: { value, onChange } }) => (
             <PasswordField
               id="confirmPassword"
-              label="Repite la contraseña"
+              label="Repetí la contraseña"
               value={value}
               onChange={onChange}
               error={errors.confirmPassword?.message}
@@ -152,10 +179,35 @@ export function RegisterForm() {
           )}
         />
 
+        {/*
+          The tick now reaches the backend, which writes one audit row per
+          document with a server-side timestamp. `legalConsentSchema` still
+          blocks the submit, but that is no longer the only thing standing
+          between an unchecked box and an account: `LegalAcceptanceDTO` carries
+          an `@AssertTrue` for each of the three flags.
+        */}
+        <Controller
+          control={control}
+          name="acceptedLegal"
+          render={({ field: { value, onChange } }) => (
+            <LegalConsentField
+              checked={value}
+              onCheckedChange={onChange}
+              disabled={register.isPending}
+              error={errors.acceptedLegal?.message}
+            />
+          )}
+        />
+
         <AuthSubmitButton pending={register.isPending} pendingLabel="Creando cuenta…">
           Crear cuenta
         </AuthSubmitButton>
       </form>
+
+      {/* A new account made here is a trainer, so the merchant door does not offer it. */}
+      {audience.id !== "brand" && (
+        <SocialSignIn onSignedIn={finishSignIn} disabled={register.isPending} />
+      )}
     </AuthShell>
   )
 }

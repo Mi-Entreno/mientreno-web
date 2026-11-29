@@ -11,17 +11,47 @@ import type {
 } from "../dto/training-plan.dto"
 import {
   emptyDay,
+  formatDuration,
   nextKey,
+  parseDuration,
   type EditorDay,
   type EditorExercise,
   type EditorPlan,
   type PlanDay,
   type PlanExercise,
+  type PlannedSet,
   type StudentPlanSummary,
   type TrainingPlan,
 } from "../model/training-plan.model"
 
 // ── Response -> model ────────────────────────────────────────────────────────
+
+/**
+ * Per-set targets. The backend always sends `plannedSets`, but a response from
+ * an older deployment may not: expanding the flat summary into N identical sets
+ * is exactly what that plan meant, so callers never see a missing field.
+ */
+function toPlannedSets(dto: ExerciseResponseDTO): PlannedSet[] {
+  if (dto.plannedSets?.length) {
+    return [...dto.plannedSets]
+      .sort((a, b) => a.setNumber - b.setNumber)
+      .map((set, index) => ({
+        setNumber: set.setNumber || index + 1,
+        reps: set.targetReps,
+        weightValue: set.targetWeightValue,
+        weightUnit: set.targetWeightUnit,
+        durationSeconds: set.targetDurationSeconds ?? null,
+      }))
+  }
+
+  return Array.from({ length: Math.max(dto.sets ?? 0, 0) }, (_, index) => ({
+    setNumber: index + 1,
+    reps: dto.reps,
+    weightValue: dto.weightValue,
+    weightUnit: dto.weightUnit,
+    durationSeconds: dto.trackingMode === "DURATION" ? dto.durationSeconds : null,
+  }))
+}
 
 export function toPlanExercise(dto: ExerciseResponseDTO): PlanExercise {
   return {
@@ -40,6 +70,8 @@ export function toPlanExercise(dto: ExerciseResponseDTO): PlanExercise {
     // Present only when the exercise is linked to a catalogue entry.
     muscleGroup: dto.muscleGroup,
     equipment: dto.equipment,
+    plannedSets: toPlannedSets(dto),
+    trackingMode: dto.trackingMode ?? "REPS_WEIGHT",
   }
 }
 
@@ -88,10 +120,16 @@ function toEditorExercise(exercise: PlanExercise): EditorExercise {
     name: exercise.name,
     muscleGroup: exercise.muscleGroup,
     equipment: exercise.equipment,
-    sets: exercise.sets === null ? "" : String(exercise.sets),
-    reps: exercise.reps === null ? "" : String(exercise.reps),
-    weightValue: exercise.weightValue === null ? "" : String(exercise.weightValue),
-    weightUnit: exercise.weightUnit ?? "",
+    trackingMode: exercise.trackingMode,
+    sets: exercise.plannedSets.map((set) => ({
+      key: nextKey("set"),
+      reps: set.reps === null ? "" : String(set.reps),
+      weightValue: set.weightValue === null ? "" : String(set.weightValue),
+      duration: set.durationSeconds === null ? "" : formatDuration(set.durationSeconds),
+    })),
+    // The unit is per exercise in the editor: mixing kg and lb across sets of
+    // the same movement is not a real use case and would only add a trap.
+    weightUnit: exercise.weightUnit ?? exercise.plannedSets[0]?.weightUnit ?? "",
     restSeconds: exercise.restSeconds === null ? "" : String(exercise.restSeconds),
     durationSeconds: exercise.durationSeconds === null ? "" : String(exercise.durationSeconds),
     trainerNotes: exercise.trainerNotes ?? "",
@@ -131,20 +169,62 @@ function emptyToNull(value: string): string | null {
 }
 
 function toExerciseRequest(exercise: EditorExercise, index: number): ExerciseRequestDTO {
+  const [firstSet] = exercise.sets
+
+  if (exercise.trackingMode === "DURATION") {
+    // Cardio: sin reps ni carga. Lo que quedó escrito en esos campos antes de
+    // cambiar de modo no se manda; el backend lo descartaría igual.
+    return {
+      order: index + 1,
+      name: emptyToNull(exercise.name),
+      catalogExerciseId: exercise.catalogExerciseId,
+      sets: exercise.sets.length,
+      reps: null,
+      weightValue: null,
+      weightUnit: null,
+      restSeconds: toNumberOrNull(exercise.restSeconds),
+      durationSeconds: firstSet ? parseDuration(firstSet.duration) : null,
+      mediaUrl: exercise.mediaUrl,
+      trainerNotes: emptyToNull(exercise.trainerNotes),
+      plannedSets: exercise.sets.map((set, setIndex) => ({
+        setNumber: setIndex + 1,
+        targetReps: null,
+        targetWeightValue: null,
+        targetWeightUnit: null,
+        restSeconds: null,
+        targetDurationSeconds: parseDuration(set.duration),
+      })),
+      trackingMode: "DURATION",
+    }
+  }
+
+  const weightUnit = exercise.weightUnit === "" ? null : exercise.weightUnit
+
   return {
     // Derived from position, so reordering in the UI is what the backend sees.
     order: index + 1,
     name: emptyToNull(exercise.name),
     catalogExerciseId: exercise.catalogExerciseId,
-    sets: toNumberOrNull(exercise.sets),
-    reps: toNumberOrNull(exercise.reps),
-    weightValue: toNumberOrNull(exercise.weightValue),
-    weightUnit: exercise.weightUnit === "" ? null : exercise.weightUnit,
+    // Flat summary kept in sync with the sets below: it is what any consumer
+    // still on the old contract reads, so it cannot go stale.
+    sets: exercise.sets.length,
+    reps: firstSet ? toNumberOrNull(firstSet.reps) : null,
+    weightValue: firstSet ? toNumberOrNull(firstSet.weightValue) : null,
+    weightUnit,
     restSeconds: toNumberOrNull(exercise.restSeconds),
     durationSeconds: toNumberOrNull(exercise.durationSeconds),
     // Round-tripped untouched so an edit never unlinks a video.
     mediaUrl: exercise.mediaUrl,
     trainerNotes: emptyToNull(exercise.trainerNotes),
+    plannedSets: exercise.sets.map((set, setIndex) => ({
+      setNumber: setIndex + 1,
+      targetReps: toNumberOrNull(set.reps),
+      targetWeightValue: toNumberOrNull(set.weightValue),
+      targetWeightUnit: weightUnit,
+      restSeconds: null,
+      targetDurationSeconds: null,
+    })),
+    trackingMode: "REPS_WEIGHT",
   }
 }
 

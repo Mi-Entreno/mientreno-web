@@ -1,19 +1,19 @@
-import { CreditCard, Dumbbell, Salad, Users, type LucideIcon } from "lucide-react"
+import {
+  CreditCard,
+  Dumbbell,
+  Gift,
+  PackageCheck,
+  Salad,
+  Store,
+  Users,
+  type LucideIcon,
+} from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 import type { ReactNode } from "react"
 
+import { BrandBackdrop } from "@/components/shared/brand-backdrop"
 import { cn } from "@/lib/utils"
-
-/**
- * A 20×27 WebP of `public/auth-hero.webp`, inlined.
- *
- * The photo *is* the panel: without a placeholder the first paint is a flat
- * navy rectangle that then pops into a gym, which reads as a broken image on a
- * slow connection.
- */
-const HERO_BLUR =
-  "data:image/webp;base64,UklGRrYAAABXRUJQVlA4IKoAAADQBACdASoUABsAPu1qsFAppaUiqAqpMB2JYgCuHA93Tf10zdC6zjYl1ltRXNawAAD+0d0JPD8Si9GtAHllILUd8OYNQXbonnxIoBHHt8cBDDijHeCOvtILOh227e3jIMDYK7p4W1xeFsRF3KbOMUaZ0aFZVSiWJKYvr3ohbnA+ZLpfr/O1cTw5rQ3pKbJyn89KAcYU0Kb9J1n5oqmpZLrDk6MvDGhhYgwAAA=="
 
 export interface AuthBrandCopy {
   /** Small pill next to the logo — says which side of the product you are on. */
@@ -25,21 +25,69 @@ export interface AuthBrandCopy {
   note?: string
 }
 
-/** The default: someone signing in to, or signing up for, the trainer panel. */
+/**
+ * La puerta sin etiqueta: pantallas que no le pertenecen a ningún público.
+ *
+ * `/login`, la recuperación de contraseña y la verificación por código las usan
+ * los dos por igual. Mostrarles ahí el pitch de entrenador le dice a un comercio
+ * que se equivocó de puerta justo cuando no se equivocó: el login es el mismo
+ * `POST /auth/login` para ambos y el destino sale del JWT, no de la página.
+ *
+ * El titular es el mismo de la portada a propósito — quien llega desde ahí
+ * reconoce el producto en lugar de leer un segundo eslogan distinto.
+ */
+export const NEUTRAL_BRAND: AuthBrandCopy = {
+  headline: (
+    <>
+      Entrená. Controlá.
+      <br />
+      <span className="text-brand-green">Crecé.</span>
+    </>
+  ),
+  copy: "Mi Entreno conecta a los alumnos con su entrenador y premia la constancia: los comercios proponen desafíos con recompensa, y lo que el alumno entrena lo acerca a un premio real.",
+  features: [
+    { icon: Dumbbell, label: "Planes de entrenamiento y nutrición" },
+    { icon: Users, label: "El progreso de cada alumno, al día" },
+    { icon: Gift, label: "Desafíos con premio, puestos por comercios" },
+    { icon: Store, label: "Comercios que ponen los premios" },
+  ],
+  note: "© 2026 JJTECH",
+}
+
+/** Un entrenador que entra a su panel, o que está creándose la cuenta. */
 export const TRAINER_BRAND: AuthBrandCopy = {
   headline: (
     <>
-      Entrena. Controla.
+      Entrená. Controlá.
       <br />
-      <span className="text-brand-green">Crece.</span>
+      <span className="text-brand-green">Crecé.</span>
     </>
   ),
-  copy: "Planifica entrenamientos y dietas, sigue el progreso de cada alumno y cobra tus suscripciones desde un único panel.",
+  copy: "Planificá entrenamientos y dietas, seguí el progreso de cada alumno y cobrá tus suscripciones desde un único panel.",
   features: [
     { icon: Dumbbell, label: "Planes de entrenamiento a medida" },
     { icon: Salad, label: "Dietas y control de macros" },
     { icon: Users, label: "El progreso de cada alumno, al día" },
     { icon: CreditCard, label: "Cobros y suscripciones automáticos" },
+  ],
+  note: "© 2026 JJTECH",
+}
+
+/** El otro público: un comercio que propone desafíos y pone el premio. */
+export const MERCHANT_BRAND: AuthBrandCopy = {
+  headline: (
+    <>
+      Tus productos,
+      <br />
+      <span className="text-brand-green">su motivación.</span>
+    </>
+  ),
+  copy: "Proponé un desafío con su premio. Los alumnos lo aceptan, entrenan para cumplirlo y pasan por tu local a retirarlo.",
+  features: [
+    { icon: Store, label: "Cargá tus productos y su stock" },
+    { icon: Gift, label: "El premio lo ponés vos, y se retira en tu local" },
+    { icon: PackageCheck, label: "Gestioná las entregas desde tu panel" },
+    { icon: Users, label: "Llegá a una audiencia que ya entrena" },
   ],
   note: "© 2026 JJTECH",
 }
@@ -65,60 +113,29 @@ export function SpeedBars({ className }: { className?: string }) {
  *
  * Full-height column next to the form from `lg` up; a compact band above it
  * below that. The band stays short on purpose — on a phone the submit button
- * matters more than the photograph, so the image gets just enough height to set
- * the tone and the form keeps the fold.
+ * matters more than the branding, so the backdrop gets just enough height to
+ * set the tone and the form keeps the fold.
  */
 export function AuthBrandPanel({ headline, copy, features, note }: AuthBrandCopy) {
   return (
     <section
       className={cn(
-        // `isolate` keeps the -z-10 layers above the navy background of this
-        // section but below its content, without touching the page stacking.
-        // The bottom padding clears the sheet that rides over this edge below lg.
+        // `isolate` keeps the backdrop's -z-10 layer above the navy background
+        // of this section but below its content, without touching the page
+        // stacking. The bottom padding clears the sheet that rides over this
+        // edge below lg.
         "relative isolate flex min-h-[clamp(11rem,25svh,15rem)] flex-col justify-between overflow-hidden bg-brand-navy px-5 pt-7 pb-14",
         "sm:min-h-[clamp(15rem,32svh,20rem)] sm:px-8",
         "lg:min-h-svh lg:px-12 lg:py-14",
       )}
     >
-      <Image
-        src="/auth-hero.webp"
-        alt=""
-        fill
-        priority
-        sizes="(min-width: 1024px) 55vw, 100vw"
-        placeholder="blur"
-        blurDataURL={HERO_BLUR}
-        className="-z-10 object-cover object-[center_22%] lg:object-[center_38%]"
-      />
-
-      {/* Navy wash first, then a directional gradient: together they turn a
-          grey-and-skin photograph into something that belongs to the palette
-          instead of a picture parked behind a form. */}
-      <div aria-hidden className="absolute inset-0 -z-10 bg-brand-navy/72" />
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-10 bg-linear-to-t from-brand-navy via-brand-navy/80 to-brand-navy/25 lg:bg-linear-to-br lg:from-brand-navy/95 lg:via-brand-navy/65 lg:to-brand-navy/35"
-      />
-      <div
-        aria-hidden
-        className="absolute -top-24 -left-32 -z-10 size-104 rounded-full bg-brand-green/25 blur-[130px]"
-      />
-      <div
-        aria-hidden
-        className="absolute -right-24 -bottom-32 -z-10 size-88 rounded-full bg-brand-blue/20 blur-[120px]"
-      />
-      {/* Below lg the form sheet slides over this edge; the fade stops the seam
-          from reading as a hard cut. */}
-      <div
-        aria-hidden
-        className="absolute inset-x-0 bottom-0 -z-10 h-24 bg-linear-to-t from-brand-navy to-transparent lg:hidden"
-      />
+      <BrandBackdrop />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          href="/login"
+          href="/"
           aria-label="Mi Entreno"
-          className="inline-flex rounded-md outline-none focus-visible:ring-3 focus-visible:ring-brand-green/60"
+          className="inline-flex rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <Image
             src="/logo-light.png"

@@ -75,6 +75,9 @@ const FORWARDED_REQUEST_HEADERS = [
   "range",
   "if-none-match",
   "if-modified-since",
+  // Lets the backend recognise a double-clicked membership checkout as the same
+  // one. Opaque and minted by the client, so forwarding it exposes nothing.
+  "idempotency-key",
 ]
 
 /** Backend -> client. Includes range headers so video seeking works. */
@@ -193,7 +196,9 @@ function refreshOnce(refreshToken: string): Promise<StoredSession | null> {
  *
  * Refresh is proactive (driven by the `exp` claim) rather than reactive
  * (driven by a 401) so a request is never spent discovering that the token
- * died. Access tokens last 30 minutes upstream; refresh tokens last 30 days.
+ * died. Access tokens last 30 minutes upstream; refresh tokens last 30 days,
+ * though the session cookie expires first — see `SESSION_MAX_AGE_SECONDS`. The
+ * `writeSession` below is what slides that window forward on every rotation.
  */
 export async function ensureFreshSession(): Promise<Session | null> {
   const stored = await readStoredSession()
@@ -291,7 +296,7 @@ export async function proxyToUpstream(
     upstream = await fetch(resolved.url, init)
   } catch {
     return NextResponse.json(
-      { message: "No se ha podido conectar con el servidor", status: 502 },
+      { message: "Estamos teniendo un pequeño inconveniente. Intentá nuevamente en unos minutos.", status: 502 },
       { status: 502 },
     )
   }
@@ -335,7 +340,7 @@ async function readResult(response: Response): Promise<UpstreamResult> {
 const UNREACHABLE: UpstreamResult = {
   ok: false,
   status: 502,
-  data: { message: "No se ha podido conectar con el servidor" },
+  data: { message: "Estamos teniendo un pequeño inconveniente. Intentá nuevamente en unos minutos." },
 }
 
 /** 500, not 502: nothing was attempted, and the fix is local. */

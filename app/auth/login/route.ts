@@ -1,7 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 
-import { decodeAccessToken, isTrainer } from "@/server/jwt"
-import { clearSession, writeSession } from "@/server/session-store"
+import { respondWithSession } from "@/server/sign-in"
 import { postJson, type AuthResponseDTO } from "@/server/upstream"
 
 /**
@@ -36,33 +35,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message }, { status })
   }
 
-  const auth = data as AuthResponseDTO
-  const claims = decodeAccessToken(auth.jwt)
-
-  if (!claims) {
-    return NextResponse.json(
-      { message: "El servidor de autenticación ha devuelto una respuesta inesperada" },
-      { status: 502 },
-    )
-  }
-
-  // This dashboard is trainer-only. Without this check a STUDENT could sign in
-  // and reach the shell, with every subsequent API call failing with 403.
-  if (!isTrainer(claims)) {
-    await clearSession()
-    return NextResponse.json(
-      { message: "Esta cuenta no es de entrenador. Usa la aplicación para alumnos." },
-      { status: 403 },
-    )
-  }
-
-  await writeSession({ accessToken: auth.jwt, refreshToken: auth.refreshToken })
-
-  // Tokens stay server-side; the client only gets what it needs to route.
-  return NextResponse.json({
-    email: claims.email,
-    firstName: claims.firstName,
-    profileCompleted: claims.profileCompleted,
-    accountVerified: auth.accountVerified,
-  })
+  return respondWithSession(data as AuthResponseDTO)
 }

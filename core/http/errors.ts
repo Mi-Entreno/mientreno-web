@@ -22,9 +22,26 @@ export type NormalizedError =
   | { kind: "auth"; status: 401 | 403; message: string }
   /** Rate limiting — login and password-reset are throttled upstream. */
   | { kind: "rate-limit"; status: 429; message: string }
+  /**
+   * The action needs a plan the user does not have (`PremiumRequiredException`,
+   * 402 with `code: "PREMIUM_REQUIRED"`). Not a failure to apologise for: the
+   * UI explains the benefit and points at the plan page instead of a red toast.
+   */
+  | ({ kind: "premium"; status: 402; message: string } & PremiumDetails)
   /** Request never reached the backend. */
   | { kind: "network"; message: string }
   | { kind: "unknown"; status: number; message: string }
+
+/** What the backend says about a paywall hit, straight from the 402 body. */
+export interface PremiumDetails {
+  /** Feature code, e.g. `TRAINER_MAX_ACTIVE_STUDENTS`. */
+  feature: string | null
+  /** The limit that was hit; null when the feature is simply not enabled. */
+  limit: number | null
+  current: number | null
+  /** The cheapest published plan that unlocks it; null when none is on sale. */
+  upgradePlanCode: string | null
+}
 
 export class ApiError extends Error {
   readonly normalized: NormalizedError
@@ -48,20 +65,53 @@ export class ApiError extends Error {
     return this.normalized.kind === "auth"
   }
 
+  /** The paywall details when this is a 402 PREMIUM_REQUIRED, otherwise null. */
+  get premium(): PremiumDetails | null {
+    if (this.normalized.kind !== "premium") return null
+    const { feature, limit, current, upgradePlanCode } = this.normalized
+    return { feature, limit, current, upgradePlanCode }
+  }
+
   /** Field errors, or an empty object for non-validation failures. */
   get fieldErrors(): Record<string, string> {
     return this.normalized.kind === "validation" ? this.normalized.fields : {}
   }
 }
 
+/**
+ * The field errors a form did not render itself.
+ *
+ * `MethodArgumentNotValidException` keys a nested list by its path —
+ * `days[0].exercises[1].name`, not `exercises` — so a form that only looks up
+ * the handful of keys it knows about drops those messages on the floor and
+ * shows nothing at all for a 400. Everything unclaimed comes back here so the
+ * editor can print it rather than sit silent.
+ */
+export function unclaimedFieldErrors(
+  fieldErrors: Record<string, string>,
+  claimed: readonly string[],
+): string[] {
+  const known = new Set(claimed)
+  return Object.entries(fieldErrors)
+    .filter(([field]) => !known.has(field))
+    .map(([, message]) => message)
+}
+
+/**
+ * Wording of last resort, for a response whose body carried no message.
+ *
+ * These are already user-facing: `core/http/user-message.ts` overrides the
+ * server-side ones anyway, but an `ApiError` can be read directly and must not
+ * hand a technical string to whoever does.
+ */
 const FALLBACK: Record<number, string> = {
-  400: "La solicitud no es válida",
-  401: "Tu sesión ha expirado",
-  403: "No tienes permiso para realizar esta acción",
-  404: "No se ha encontrado el recurso",
-  409: "La operación entra en conflicto con el estado actual",
-  429: "Has realizado demasiados intentos. Inténtalo de nuevo más tarde",
-  500: "Error interno del servidor",
+  400: "Revisá los datos e intentá nuevamente",
+  401: "Tu sesión expiró",
+  403: "No tenés permiso para hacer esto",
+  404: "No encontramos lo que buscabas",
+  409: "Esto ya no se puede hacer: algo cambió mientras tanto",
+  429: "Probaste demasiadas veces. Esperá un momento e intentá de nuevo",
+  500: "Estamos teniendo un pequeño inconveniente",
 }
 
 export function messageOf(error: NormalizedError): string {
@@ -91,6 +141,20 @@ function isErrorResponseBody(body: unknown): body is { message?: unknown; status
   return typeof body === "object" && body !== null && ("message" in body || "status" in body)
 }
 
+function premiumDetails(body: unknown): PremiumDetails | null {
+  if (typeof body !== "object" || body === null) return null
+  const record = body as Record<string, unknown>
+  if (record.code !== "PREMIUM_REQUIRED") return null
+  const num = (value: unknown) => (typeof value === "number" ? value : null)
+  const str = (value: unknown) => (typeof value === "string" ? value : null)
+  return {
+    feature: str(record.feature),
+    limit: num(record.limit),
+    current: num(record.current),
+    upgradePlanCode: str(record.upgradePlanCode),
+  }
+}
+
 /**
  * Turns an HTTP status + parsed body into a `NormalizedError`.
  * `body` may be `undefined` when the response had no readable payload.
@@ -105,7 +169,7 @@ export function normalizeError(status: number, body: unknown): NormalizedError {
       ? body.message
       : null
 
-  const message = upstreamMessage ?? FALLBACK[status] ?? `La solicitud ha fallado (${status})`
+  const message = upstreamMessage ?? FALLBACK[status] ?? "Algo salió mal. Por favor, intentá nuevamente"
 
   if (status === 401 || status === 403) {
     return { kind: "auth", status, message }
@@ -113,6 +177,13 @@ export function normalizeError(status: number, body: unknown): NormalizedError {
 
   if (status === 429) {
     return { kind: "rate-limit", status: 429, message }
+  }
+
+  // Only a 402 that says it is the paywall: a bare 402 from somewhere else
+  // (a proxy, a future billing endpoint) stays a plain business error.
+  const premium = status === 402 ? premiumDetails(body) : null
+  if (premium) {
+    return { kind: "premium", status: 402, message, ...premium }
   }
 
   if (status >= 400) {
@@ -127,8 +198,8 @@ export function networkError(cause?: unknown): NormalizedError {
     kind: "network",
     message:
       cause instanceof Error && cause.name === "AbortError"
-        ? "La solicitud se ha cancelado"
-        : "No se ha podido conectar con el servidor",
+        ? "La solicitud se canceló"
+        : "No pudimos conectarnos. Revisá tu conexión e intentá de nuevo",
   }
 }
 

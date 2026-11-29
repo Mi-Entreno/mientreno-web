@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
     // Pass the backend's own body through: bean-validation 400s are a
     // field -> message map the form needs intact, and 409 means the profile
     // was already completed.
-    return NextResponse.json(data ?? { message: "No se ha podido completar el perfil" }, { status })
+    return NextResponse.json(data ?? { message: "No pudimos completar el perfil" }, { status })
   }
 
   const auth = data as AuthResponseDTO
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
 
   if (!claims) {
     return NextResponse.json(
-      { message: "El servidor ha devuelto una sesión inesperada" },
+      { message: "Estamos teniendo un pequeño inconveniente. Intentá nuevamente en unos minutos." },
       { status: 502 },
     )
   }

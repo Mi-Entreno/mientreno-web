@@ -3,6 +3,7 @@
 import { ArrowRight, Dumbbell, Users } from "lucide-react"
 import Link from "next/link"
 
+import { ErrorState } from "@/components/dashboard/error-state"
 import { EmptyState } from "@/components/dashboard/empty-state"
 import { UserAvatar } from "@/components/shared/user-avatar"
 import { Badge } from "@/components/ui/badge"
@@ -21,7 +22,7 @@ import type { StudentPlanSummary } from "../model/training-plan.model"
  * most useful thing on screen is who has no plan yet.
  */
 export function TrainerPlansScreen() {
-  const { data, isLoading, isError } = useTrainerStudentPlans()
+  const { data, isLoading, isError, error, refetch } = useTrainerStudentPlans()
 
   if (isLoading) {
     return (
@@ -36,7 +37,7 @@ export function TrainerPlansScreen() {
   }
 
   if (isError) {
-    return <p className="text-body text-error-text">No se han podido cargar los planes.</p>
+    return <ErrorState error={error} onRetry={() => refetch()} />
   }
 
   const rows = data ?? []
@@ -45,7 +46,7 @@ export function TrainerPlansScreen() {
     return (
       <EmptyState
         icon={Users}
-        title="Aún no tienes alumnos activos"
+        title="Todavía no tenés alumnos activos"
         description="Cuando un alumno se suscriba a uno de tus planes podrás asignarle un programa."
       />
     )
@@ -95,7 +96,7 @@ function StudentPlanRow({ row }: { row: StudentPlanSummary }) {
     <li>
       <Link
         href={`/dashboard/students/${row.subscriptionId}?tab=training`}
-        className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-input focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-border-dark focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <UserAvatar name={row.studentName} src={row.studentAvatarUrl} className="size-10" />
 
