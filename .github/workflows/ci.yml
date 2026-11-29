@@ -1,0 +1,38 @@
+name: CI
+
+# Runs on every PR and on pushes to develop. test and main are not listed under
+# `push` because their deploy workflows call this same file (workflow_call), so
+# nothing ships without passing CI and nothing runs twice.
+on:
+  pull_request:
+    branches: [develop, test, main]
+    paths-ignore: ['**.md', 'docs/**']
+  push:
+    branches: [develop]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, lint, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # API_URL and SESSION_SECRET are read at runtime; the build doesn't need them.
+      - run: pnpm verify
