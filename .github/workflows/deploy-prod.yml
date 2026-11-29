@@ -1,0 +1,86 @@
+name: Deploy Produccion
+
+# Push to `main` -> CI -> manual approval (issue) -> Vercel production deploy
+# -> health check.
+#
+# Approval goes through an issue because GitHub Free has no required reviewers
+# on private repos: comment "approve" to continue or "deny" to cancel. The
+# waiting job burns Actions minutes, hence the timeout.
+#
+# Settings -> Secrets and variables -> Actions:
+#   secrets.VERCEL_TOKEN / secrets.VERCEL_ORG_ID / secrets.VERCEL_PROJECT_ID
+#   vars.PROD_URL           https://<dashboard production domain>
+#   vars.DEPLOY_APPROVERS   comma-separated GitHub usernames
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  approval:
+    name: Manual approval
+    needs: ci
+    # workflow_dispatch can run from any branch: only `main` deploys.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      issues: write
+    steps:
+      - uses: trstringer/manual-approval@v1
+        with:
+          secret: ${{ github.token }}
+          approvers: ${{ vars.DEPLOY_APPROVERS }}
+          minimum-approvals: 1
+          issue-title: "Deploy dashboard a produccion (${{ github.sha }})"
+          issue-body: |
+            CI paso en verde para ${{ github.sha }}.
+            Comenta **approve** para deployar a produccion o **deny** para cancelar.
+
+  deploy:
+    name: Deploy to Vercel (production)
+    needs: approval
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: npm install -g vercel@latest
+      - run: vercel pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
+      - run: vercel build --prod --token="${{ secrets.VERCEL_TOKEN }}"
+      - run: vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}"
+      - name: Health check
+        run: bash scripts/healthcheck.sh "${{ vars.PROD_URL }}"
+      - name: Resumen
+        if: always()
+        run: |
+          if [[ "${{ job.status }}" == "success" ]]; then
+            echo "## Dashboard deployado en produccion (\`${GITHUB_SHA::7}\`)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "## El deploy a produccion fallo"
+              echo ""
+              echo "Rollback: \`vercel rollback\` o Vercel -> Deployments -> deployment anterior -> Promote to Production."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

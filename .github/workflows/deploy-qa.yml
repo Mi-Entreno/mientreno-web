@@ -1,0 +1,74 @@
+name: Deploy QA
+
+# Push to `test` -> CI -> Vercel preview deploy (uses the "Preview" env vars,
+# where API_URL points at the QA backend) -> alias to the QA domain -> health check.
+#
+# Settings -> Secrets and variables -> Actions:
+#   secrets.VERCEL_TOKEN
+#   secrets.VERCEL_ORG_ID / secrets.VERCEL_PROJECT_ID   (from .vercel/project.json after `vercel link`)
+#   secrets.VERCEL_AUTOMATION_BYPASS_SECRET  (optional) if previews have Deployment Protection
+#   vars.QA_DOMAIN                           (optional) e.g. qa-dashboard.mientreno.app
+on:
+  push:
+    branches: [test]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-qa
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy to Vercel (QA)
+    needs: ci
+    # workflow_dispatch can run from any branch: only `test` deploys.
+    if: github.ref == 'refs/heads/test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: npm install -g vercel@latest
+      - run: vercel pull --yes --environment=preview --token="${{ secrets.VERCEL_TOKEN }}"
+      - run: vercel build --token="${{ secrets.VERCEL_TOKEN }}"
+      - name: vercel deploy
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt --token="${{ secrets.VERCEL_TOKEN }}")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Alias to the QA domain
+        if: vars.QA_DOMAIN != ''
+        run: vercel alias set "${{ steps.deploy.outputs.url }}" "${{ vars.QA_DOMAIN }}" --token="${{ secrets.VERCEL_TOKEN }}"
+      - name: Health check
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: bash scripts/healthcheck.sh "${{ steps.deploy.outputs.url }}"
+      - name: Resumen
+        if: success()
+        run: |
+          {
+            echo "## Dashboard deployado en QA"
+            echo ""
+            echo "- Commit: \`${GITHUB_SHA::7}\`"
+            echo "- Deployment: ${{ steps.deploy.outputs.url }}"
+            [[ -n "${{ vars.QA_DOMAIN }}" ]] && echo "- Dominio QA: https://${{ vars.QA_DOMAIN }}"
+            echo ""
+            echo "Listo para las pruebas manuales de aceptacion."
+          } >> "$GITHUB_STEP_SUMMARY"
