@@ -53,12 +53,24 @@ jobs:
         run: |
           url=$(vercel deploy --prebuilt --token="${{ secrets.VERCEL_TOKEN }}")
           echo "url=$url" >> "$GITHUB_OUTPUT"
-      # Unlike deploy, alias does not take the team from VERCEL_ORG_ID: without
-      # --scope it looks the domain up under the token's personal account and
-      # fails with "User not found".
+      # Through the REST API instead of `vercel alias set`: the CLI first loads
+      # the token's user, which fails ("User not found") with a token scoped to
+      # the team. The API takes the deployment URL and the team id directly.
+      # 409 means the alias already points at this deployment.
       - name: Alias to the QA domain
         if: vars.QA_DOMAIN != ''
-        run: vercel alias set "${{ steps.deploy.outputs.url }}" "${{ vars.QA_DOMAIN }}" --scope="${{ secrets.VERCEL_ORG_ID }}" --token="${{ secrets.VERCEL_TOKEN }}"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+          QA_DOMAIN: ${{ vars.QA_DOMAIN }}
+        run: |
+          host="${DEPLOY_URL#https://}"
+          status=$(curl -sS -o alias.json -w '%{http_code}' -X POST \
+            "https://api.vercel.com/v2/deployments/${host}/aliases?teamId=${VERCEL_ORG_ID}" \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" -H "Content-Type: application/json" \
+            -d "{\"alias\":\"${QA_DOMAIN}\"}")
+          echo "HTTP ${status}"; cat alias.json; echo
+          [[ "$status" == "200" || "$status" == "409" ]] || { echo "::error::Could not assign ${QA_DOMAIN} (HTTP ${status})"; exit 1; }
       - name: Health check
         env:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
