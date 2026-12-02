@@ -20,7 +20,7 @@ export interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
   /** Serialised as JSON. Mutually exclusive with `formData`. */
   body?: unknown
-  /** Sent as multipart/form-data — used by exercise video upload. */
+  /** Sent as multipart/form-data — used by file uploads. */
   formData?: FormData
   query?: Record<string, string | number | boolean | null | undefined>
   /** Extra request headers, e.g. `Idempotency-Key` on a checkout. */

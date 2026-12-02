@@ -30,7 +30,6 @@ const RESPONSE: TrainingPlanResponseDTO = {
           weightUnit: "KG",
           restSeconds: 90,
           durationSeconds: null,
-          mediaUrl: "http://localhost:8080/api/files/videos/31.mp4",
           trainerNotes: "Controla el descenso",
           catalogExerciseId: 77,
           muscleGroup: "Quadriceps",
@@ -53,7 +52,6 @@ const RESPONSE: TrainingPlanResponseDTO = {
           weightUnit: "BODYWEIGHT",
           restSeconds: null,
           durationSeconds: null,
-          mediaUrl: null,
           trainerNotes: null,
           catalogExerciseId: null,
           muscleGroup: null,
@@ -244,16 +242,6 @@ describe("toPlanBody", () => {
 
   it("keeps the catalogue link so the backend can snapshot the title", () => {
     expect(toPlanBody(plan).days[0].exercises[1].catalogExerciseId).toBe(12)
-  })
-
-  it("round-trips mediaUrl so an edit never unlinks a video", () => {
-    // Phase 8 sets this field; the editor must not be the thing that wipes it.
-    const editor = toEditorPlan(toTrainingPlan(RESPONSE))
-    const body = toPlanBody(editor)
-
-    expect(body.days[1].exercises[1].mediaUrl).toBe(
-      "http://localhost:8080/api/files/videos/31.mp4",
-    )
   })
 })
 

@@ -36,7 +36,6 @@ const exercise = (overrides: Partial<EditorExercise> = {}): EditorExercise => ({
   weightUnit: "KG",
   restSeconds: "90",
   trainerNotes: "Bajar controlado",
-  mediaUrl: "/api/media/files/press.mp4",
   ...overrides,
 })
 
@@ -52,10 +51,6 @@ describe("cloneExercise", () => {
       ["8", "60"],
       ["6", "65"],
     ])
-  })
-
-  it("keeps the attached video — dropping it silently would unlink it", () => {
-    expect(cloneExercise(exercise()).mediaUrl).toBe("/api/media/files/press.mp4")
   })
 
   it("gives the copy and every set a fresh key", () => {

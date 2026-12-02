@@ -58,7 +58,6 @@ export function toTemplateContent(plan: EditorPlan): TemplateContent {
         loadPerSide: exercise.loadPerSide,
         restSeconds: exercise.restSeconds,
         trainerNotes: exercise.trainerNotes,
-        mediaUrl: exercise.mediaUrl,
       })),
     })),
   }
@@ -104,7 +103,6 @@ export function fromTemplateContent(content: unknown): EditorPlan | null {
             : defaultLoadPerSide(typeof exercise?.equipment === "string" ? exercise.equipment : null),
         restSeconds: str(exercise?.restSeconds),
         trainerNotes: str(exercise?.trainerNotes),
-        mediaUrl: typeof exercise?.mediaUrl === "string" ? exercise.mediaUrl : null,
       })),
     }))),
   }

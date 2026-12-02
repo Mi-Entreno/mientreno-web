@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronDown, ChevronUp, Copy, GripVertical, Link2Off, Trash2, Video } from "lucide-react"
+import { ChevronDown, ChevronUp, Copy, GripVertical, Link2Off, Trash2 } from "lucide-react"
 
 import { OptionGroup } from "@/components/shared/option-group"
 import { Badge } from "@/components/ui/badge"
@@ -109,14 +109,6 @@ export function ExerciseRowEditor({
                 <Badge variant="outline" className="gap-1 text-muted-foreground">
                   <Link2Off className="size-3" />
                   Sin catálogo
-                </Badge>
-              </li>
-            )}
-            {exercise.mediaUrl && (
-              <li>
-                <Badge variant="secondary" className="gap-1">
-                  <Video className="size-3" />
-                  Con video
                 </Badge>
               </li>
             )}

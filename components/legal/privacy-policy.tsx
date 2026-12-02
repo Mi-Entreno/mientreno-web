@@ -77,7 +77,7 @@ export function PrivacyPolicy() {
         <p>
           <strong>Mientras usás Mi Entreno:</strong> planes asignados, sesiones de entrenamiento
           (ejercicios, series, repeticiones, peso, duración, dificultad, notas, fecha y hora),
-          valoraciones de cada sesión, videos de ejecución que subas, tu progreso (peso, medidas y
+          valoraciones de cada sesión, tu progreso (peso, medidas y
           fotos), tu registro de comidas, tus horarios de entrenamiento, los mensajes que intercambiás
           con tu entrenador, las reseñas que publiques, y tu actividad en desafíos, repes y canjes.
         </p>
@@ -179,7 +179,7 @@ export function PrivacyPolicy() {
           </li>
           <li>
             No pedimos lesiones, antecedentes médicos ni diagnósticos. No usamos reconocimiento facial
-            ni datos biométricos: las fotos y videos se guardan como imágenes.
+            ni datos biométricos: las fotos se guardan como imágenes.
           </li>
         </ul>
         <p>
@@ -191,7 +191,7 @@ export function PrivacyPolicy() {
       <LegalSection title="Qué ven los demás usuarios">
         <p>
           <strong>Tu entrenador</strong> ve tu nombre y foto, los planes que te asignó, tus sesiones y
-          sus valoraciones, los videos que le envíes, tu progreso, tu registro de comidas, las
+          sus valoraciones, tu progreso, tu registro de comidas, las
           alergias que hayas compartido y los mensajes que intercambien. Cuando la suscripción termina,
           conserva acceso al historial de esa suscripción y ya no puede enviarte mensajes.
         </p>
@@ -239,7 +239,7 @@ export function PrivacyPolicy() {
           <li>Railway: aloja el servidor y la base de datos, en Estados Unidos.</li>
           <li>Vercel: aloja este panel web y mide visitas de forma agregada.</li>
           <li>Cloudflare: resuelve el dominio y actúa como intermediario del tráfico, por lo que ve direcciones IP.</li>
-          <li>Cloudinary: guarda y sirve fotos, videos, certificados y comprobantes.</li>
+          <li>Cloudinary: guarda y sirve fotos, certificados y comprobantes.</li>
           <li>Resend: envía los emails de la cuenta (códigos, recuperación de contraseña, avisos).</li>
           <li>Expo, y a través de él Apple y Google: entregan las notificaciones push.</li>
         </ul>
@@ -324,8 +324,8 @@ export function PrivacyPolicy() {
           <Link href="/documentos/eliminar-cuenta" className="font-medium text-foreground underline underline-offset-4">
             Eliminar tu cuenta
           </Link>
-          . A los 30 días borramos tu perfil, tus datos físicos y alergias, tu progreso, fotos y
-          videos, tu registro de comidas, tus mensajes, tus reseñas, tus notificaciones y el vínculo
+          . A los 30 días borramos tu perfil, tus datos físicos y alergias, tu progreso y fotos,
+          tu registro de comidas, tus mensajes, tus reseñas, tus notificaciones y el vínculo
           con Google o Apple. Si sos entrenador, eliminar tu cuenta no borra las cuentas de tus alumnos.
         </p>
       </LegalSection>
@@ -363,7 +363,7 @@ export function PrivacyPolicy() {
 
       <LegalSection title="Datos de otras personas">
         <p>
-          No cargues datos de otras personas sin estar autorizado, por ejemplo fotos o videos donde
+          No cargues datos de otras personas sin estar autorizado, por ejemplo fotos donde
           aparezcan terceros. Si sos entrenador, usá los datos de tus alumnos sólo para prestarles tu
           servicio dentro de Mi Entreno. Procurá que tus datos sean verdaderos y estén actualizados;
           podés corregirlos desde tu perfil.
