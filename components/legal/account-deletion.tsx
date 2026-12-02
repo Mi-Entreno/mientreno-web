@@ -44,7 +44,7 @@ export function AccountDeletion() {
           </li>
           <li>
             Conservamos, sin tu nombre ni tu contacto, los pagos y comprobantes por el plazo que exigen
-            las normas fiscales, los movimientos de repes y los canjes en comercios, y el registro de
+            las normas fiscales, los movimientos de repes y los canjes de recompensas, y el registro de
             tu aceptación de los documentos legales.
           </li>
           <li>
@@ -55,11 +55,9 @@ export function AccountDeletion() {
         </ul>
       </LegalSection>
 
-      <LegalSection title="Si sos entrenador o comercio">
+      <LegalSection title="Si sos entrenador">
         <p>
-          Eliminar tu cuenta no borra las cuentas de tus alumnos ni lo que ellos registraron. Si sos
-          comercio, borramos tus datos de contacto; el nombre del local queda asociado a los canjes
-          que ya se hicieron.
+          Eliminar tu cuenta no borra las cuentas de tus alumnos ni lo que ellos registraron.
         </p>
       </LegalSection>
 

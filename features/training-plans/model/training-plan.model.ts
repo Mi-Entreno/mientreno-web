@@ -30,6 +30,8 @@ export interface PlanExercise {
   equipment: string | null
   plannedSets: PlannedSet[]
   trackingMode: TrackingMode
+  /** The weight is per dumbbell: the student loads one of each hand. */
+  loadPerSide: boolean
 }
 
 export interface PlanDay {
@@ -86,8 +88,9 @@ export interface EditorExercise {
    */
   sets: EditorSet[]
   weightUnit: WeightUnit | ""
+  /** See `PlanExercise.loadPerSide`. Defaults from the equipment, see `defaultLoadPerSide`. */
+  loadPerSide: boolean
   restSeconds: string
-  durationSeconds: string
   trainerNotes: string
   /**
    * Preserved verbatim across edits. Phase 8 sets this from the video uploader;
@@ -98,6 +101,10 @@ export interface EditorExercise {
 
 export interface EditorDay {
   key: string
+  /**
+   * Optional title ("Pecho", "Espalda"). The weekday is not stored here: it is
+   * the day's position in the week, see `WEEK_DAYS`.
+   */
   label: string
   restDay: boolean
   exercises: EditorExercise[]
@@ -134,7 +141,7 @@ export const MAX_SETS = 12
 /** `ExerciseSet.targetReps` es `@PositiveOrZero Integer`. */
 export const MAX_REPS_DIGITS = 3
 
-/** `restSeconds` y `durationSeconds` son `Integer`: 9999 s son casi tres horas. */
+/** `restSeconds` es `Integer`: 9999 s son casi tres horas. */
 export const MAX_SECONDS_DIGITS = 4
 
 /** `ExerciseSet.targetWeightValue` es `@Column(precision = 6, scale = 2)`. */
@@ -191,6 +198,20 @@ export const CARDIO_MUSCLE_GROUP = "Sistema cardiovascular"
 /** Modo con el que arranca un ejercicio recién elegido del catálogo. */
 export function defaultTrackingMode(muscleGroup: string | null): TrackingMode {
   return muscleGroup === CARDIO_MUSCLE_GROUP ? "DURATION" : "REPS_WEIGHT"
+}
+
+/** Valor de `equipment` con el que el catálogo marca las mancuernas (`EquipmentDictionary`). */
+export const DUMBBELLS_EQUIPMENT = "Mancuernas"
+
+/**
+ * Si el peso de un ejercicio recién elegido se anota por mancuerna.
+ *
+ * Es la misma regla que `LoadPerSide.resolve` en el backend y que
+ * `defaultLoadPerSide` en la app: el editor la aplica de entrada para que el
+ * "c/u" se vea antes de guardar, y después el entrenador puede cambiarla.
+ */
+export function defaultLoadPerSide(equipment: string | null): boolean {
+  return equipment?.trim().toLowerCase() === DUMBBELLS_EQUIPMENT.toLowerCase()
 }
 
 /**
@@ -301,24 +322,69 @@ export function emptyExercise(): EditorExercise {
     trackingMode: "REPS_WEIGHT",
     sets: [emptySet()],
     weightUnit: "",
+    loadPerSide: false,
     restSeconds: "",
-    durationSeconds: "",
     trainerNotes: "",
     mediaUrl: null,
   }
 }
 
-export function emptyDay(index: number): EditorDay {
+/**
+ * La semana del plan. Un plan son siempre estos siete días, en este orden, y el
+ * día de la semana es la posición: `dayNumber` 1 es lunes. No se guarda aparte
+ * porque `TrainingDay` no tiene dónde, y derivarlo de la posición hace que no
+ * pueda contradecirse con el orden.
+ */
+export const WEEK_DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"] as const
+
+/** Nombre del día en la posición `index` (0 = lunes), o "Día N" pasado el domingo. */
+export function weekdayName(index: number): string {
+  return WEEK_DAYS[index] ?? `Día ${index + 1}`
+}
+
+/**
+ * El título que puso el entrenador, o "" si no puso ninguno.
+ *
+ * Los planes armados antes de la semana fija guardaban "Día 1", "Día 2"… como
+ * label por defecto. Eso no es un título: mostrado al lado del día de la semana
+ * quedaría "Martes · Día 2", así que se trata como vacío.
+ */
+export function dayTitle(label: string | null | undefined): string {
+  const trimmed = label?.trim() ?? ""
+  return /^día \d+$/i.test(trimmed) ? "" : trimmed
+}
+
+/** "Lunes · Pecho", o sólo "Lunes" si el día no tiene título. */
+export function dayHeading(index: number, label: string | null | undefined): string {
+  const title = dayTitle(label)
+  return title ? `${weekdayName(index)} · ${title}` : weekdayName(index)
+}
+
+/** Un día vacío. Arranca de descanso: deja de serlo cuando se le agrega un ejercicio. */
+export function emptyDay(): EditorDay {
   return {
     key: nextKey("day"),
-    label: `Día ${index + 1}`,
-    restDay: false,
+    label: "",
+    restDay: true,
     exercises: [],
   }
 }
 
+/**
+ * Completa la semana: un plan siempre tiene los siete días.
+ *
+ * Los planes y plantillas de antes de la semana fija pueden tener menos; los
+ * que faltan se agregan como descanso. Si alguno tuviera más de siete, los de
+ * más se conservan —recortarlos borraría ejercicios en silencio al guardar— y
+ * el editor deja quitarlos.
+ */
+export function normalizeWeek(days: EditorDay[]): EditorDay[] {
+  if (days.length >= WEEK_DAYS.length) return days
+  return [...days, ...Array.from({ length: WEEK_DAYS.length - days.length }, emptyDay)]
+}
+
 export function emptyPlan(): EditorPlan {
-  return { title: "", notes: "", days: [emptyDay(0)] }
+  return { title: "", notes: "", days: normalizeWeek([]) }
 }
 
 /**
@@ -335,22 +401,6 @@ export function cloneExercise(exercise: EditorExercise): EditorExercise {
     ...exercise,
     key: nextKey("ex"),
     sets: exercise.sets.map((set) => ({ ...set, key: nextKey("set") })),
-  }
-}
-
-/**
- * Copies a whole day, exercises included.
- *
- * The single biggest time cost in this editor is building week two by retyping
- * week one. The label is suffixed rather than left identical so two days never
- * read the same while the trainer is still deciding what the copy is for.
- */
-export function cloneDay(day: EditorDay): EditorDay {
-  return {
-    ...day,
-    key: nextKey("day"),
-    label: day.label.trim() ? `${day.label} (copia)` : "",
-    exercises: day.exercises.map(cloneExercise),
   }
 }
 

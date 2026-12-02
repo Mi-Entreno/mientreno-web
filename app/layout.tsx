@@ -26,7 +26,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: 'Mi Entreno',
   description:
-    'Entrená con tu plan, completá desafíos y llevate recompensas reales. Panel para entrenadores y comercios.',
+    'Entrená con tu plan, completá desafíos y llevate recompensas reales. Panel para entrenadores.',
 }
 
 export const viewport: Viewport = {

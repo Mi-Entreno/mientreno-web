@@ -282,10 +282,11 @@ function Offer({
  * returned), never by the fact that the mutation succeeded. A free plan comes
  * back `ACTIVE` and is the only case that may say "ya eres alumno".
  *
- * `checkoutUrl` null on a paid plan means the trainer has not linked Mercado
- * Pago yet — the subscription exists but nothing can be charged. Saying "your
- * trainer will contact you" is the honest version of that, and it is the state
- * `BACKEND_REQUIREMENTS.md` §5.6 asks the backend to prevent upstream.
+ * `checkoutUrl` null on a paid plan means the trainer takes transfers but has
+ * not linked Mercado Pago: the backend only lets the invitation through when
+ * one of the two is set up, and builds a checkout only for Mercado Pago. The
+ * subscription waits for a transfer, which is paid from the app — where the
+ * trainer's bank details are shown — and confirmed by the trainer.
  */
 function Accepted({
   enrolled,
@@ -327,7 +328,7 @@ function Accepted({
         <p className="mt-2 max-w-prose text-body text-muted-foreground text-pretty">
           {checkoutUrl
             ? `Falta el pago para activar tu suscripción con ${trainerName}. Hasta entonces no serás alumno suyo.`
-            : `${trainerName} todavía no puede recibir pagos. Se pondrá en contacto contigo para activar la suscripción.`}
+            : `${trainerName} recibe el pago por transferencia. Abrí la app de Mi Entreno para ver sus datos bancarios y avisarle cuando transfieras.`}
         </p>
       </div>
 
@@ -338,9 +339,11 @@ function Accepted({
         </Button>
       )}
 
-      <p className="text-caption text-muted-foreground text-pretty">
-        Podés volver a este enlace para completar el pago cuando quieras.
-      </p>
+      {checkoutUrl && (
+        <p className="text-caption text-muted-foreground text-pretty">
+          Podés volver a este enlace para completar el pago cuando quieras.
+        </p>
+      )}
     </div>
   )
 }

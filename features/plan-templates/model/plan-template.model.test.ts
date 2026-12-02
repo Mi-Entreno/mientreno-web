@@ -18,7 +18,7 @@ function samplePlan(): EditorPlan {
     title: "Fuerza 3 días",
     notes: "Bloque base",
     days: [
-      { ...plan.days[0], label: "Tirón", exercises: [exercise] },
+      { ...plan.days[0], label: "Tirón", restDay: false, exercises: [exercise] },
       { key: "d2", label: "Descanso", restDay: true, exercises: [] },
     ],
   }
@@ -54,6 +54,17 @@ describe("plan template content", () => {
     expect(fromTemplateContent({ title: "x" })).toBeNull()
     const partial = fromTemplateContent({ days: [{ exercises: [{ name: "Remo", sets: [{}] }] }] })!
     expect(partial.days[0].exercises[0]).toMatchObject({ name: "Remo", weightUnit: "", trackingMode: "REPS_WEIGHT" })
+  })
+
+  it("fills a template from before the fixed week up to seven days", () => {
+    const loaded = fromTemplateContent(JSON.parse(JSON.stringify(toTemplateContent(samplePlan()))))!
+    expect(loaded.days).toHaveLength(7)
+    expect(loaded.days.slice(2).every((day) => day.restDay)).toBe(true)
+  })
+
+  it("defaults the per-dumbbell flag from the equipment on templates that predate it", () => {
+    const loaded = fromTemplateContent({ days: [{ exercises: [{ name: "Press", equipment: "Mancuernas" }] }] })!
+    expect(loaded.days[0].exercises[0].loadPerSide).toBe(true)
   })
 
   it("counts training days, not rest days", () => {
