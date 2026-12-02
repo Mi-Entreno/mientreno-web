@@ -104,9 +104,8 @@ export default function SupportPage() {
               valor en dinero: sirven para desbloquear desafíos.
             </Faq>
             <Faq question="¿Quién entrega los premios?">
-              Cada comercio adherido pone y entrega su premio. Al completar un desafío recibís un código
-              para retirarlo en el lugar indicado, dentro del plazo del desafío. Las reglas completas
-              están en la app, en Desafíos → Ver reglas. Apple y Google no son patrocinadores ni
+              Cada desafío indica su premio y cómo se entrega. Las reglas completas están en la app, en
+              Desafíos → Ver reglas. Apple y Google no son patrocinadores ni
               participan de ninguna forma en los desafíos, la ruleta ni sus premios.
             </Faq>
           </FaqGroup>

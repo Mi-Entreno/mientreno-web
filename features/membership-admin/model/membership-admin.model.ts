@@ -1,3 +1,4 @@
+import { isBrandsEnabled } from "@/core/config/features"
 import type { MembershipPlan, MembershipStatus, PlanBenefit } from "@/features/membership/model/membership.model"
 import type { AdminMembershipDTO } from "../dto/membership-admin.dto"
 
@@ -10,9 +11,18 @@ export const AUDIENCE_LABELS: Record<MembershipPlan["audience"], string> = {
   BRAND: "Comercios",
 }
 
+/**
+ * Audiences the admin sees. Merchants only while they are switched on (see
+ * `isBrandsEnabled`): their seeded plans still exist upstream, but listing
+ * them would advertise a side of the product that is not live.
+ */
+export function visibleAudiences(): MembershipPlan["audience"][] {
+  return isBrandsEnabled() ? ["STUDENT", "TRAINER", "BRAND"] : ["STUDENT", "TRAINER"]
+}
+
 /** Plans grouped by audience, in the order the admin reads them: students, trainers, merchants. */
 export function groupByAudience(plans: MembershipPlan[]): { audience: MembershipPlan["audience"]; plans: MembershipPlan[] }[] {
-  const order: MembershipPlan["audience"][] = ["STUDENT", "TRAINER", "BRAND"]
+  const order = visibleAudiences()
   return order
     .map((audience) => ({
       audience,

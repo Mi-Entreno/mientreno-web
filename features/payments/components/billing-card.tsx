@@ -4,6 +4,7 @@ import { ArrowRight, Wallet } from "lucide-react"
 import Link from "next/link"
 
 import { Skeleton } from "@/components/ui/skeleton"
+import { usePaymentReadiness } from "@/features/bank-transfers/hooks/use-payment-readiness"
 import { cn } from "@/lib/utils"
 import { useMercadoPagoConnection } from "../hooks/use-mercado-pago"
 import { describeConnection, isOperational } from "../model/mercado-pago.model"
@@ -18,6 +19,7 @@ import { describeConnection, isOperational } from "../model/mercado-pago.model"
  */
 export function BillingCard() {
   const connection = useMercadoPagoConnection()
+  const payments = usePaymentReadiness()
 
   const descriptor = connection.data ? describeConnection(connection.data.status) : null
   const operational = connection.data ? isOperational(connection.data) : false
@@ -45,6 +47,14 @@ export function BillingCard() {
                   ? "Tu cuenta está lista para cobrar suscripciones."
                   : descriptor.label
                 : "Vinculá tu cuenta para poder cobrar tus planes."}
+            </p>
+          )}
+          {/* Mercado Pago is optional: transfers alone are a way to get paid. */}
+          {payments.isKnown && !operational && (
+            <p className="mt-1 text-body text-muted-foreground text-pretty">
+              {payments.transfers
+                ? "Igual podés cobrar: tus alumnos te pagan por transferencia."
+                : "También podés cobrar por transferencia completando tus datos bancarios."}
             </p>
           )}
         </div>

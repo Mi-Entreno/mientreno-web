@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { STATUS_LABELS, type MembershipStatus } from "@/features/membership/model/membership.model"
 import { formatCurrency } from "@/lib/format"
 import { useMembershipMetrics } from "../hooks/use-membership-admin"
-import { AUDIENCE_LABELS, percent, splitKey } from "../model/membership-admin.model"
+import { AUDIENCE_LABELS, percent, splitKey, visibleAudiences } from "../model/membership-admin.model"
 
 const PROVIDER_LABELS: Record<string, string> = {
   MERCADO_PAGO: "Mercado Pago (web)",
@@ -51,10 +51,13 @@ export function AdminMetricsScreen() {
         <section className="flex flex-col gap-3">
           <h2 className="font-heading text-subtitle font-semibold tracking-tight">Quién paga</h2>
           <Table
-            rows={Object.entries(m.payingByAudience).map(([audience, count]) => [
-              AUDIENCE_LABELS[audience as keyof typeof AUDIENCE_LABELS] ?? audience,
-              `${count} · conversión ${percent(m.conversion[audience])}`,
-            ])}
+            rows={Object.entries(m.payingByAudience)
+              // Merchants are switched off: no row for an audience that is not live.
+              .filter(([audience]) => audience !== "BRAND" || visibleAudiences().includes("BRAND"))
+              .map(([audience, count]) => [
+                AUDIENCE_LABELS[audience as keyof typeof AUDIENCE_LABELS] ?? audience,
+                `${count} · conversión ${percent(m.conversion[audience])}`,
+              ])}
             empty="Todavía nadie paga."
           />
           <Table

@@ -10,8 +10,7 @@ import { EmptyState } from "@/components/dashboard/empty-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useMercadoPagoConnection } from "@/features/payments/hooks/use-mercado-pago"
-import { isOperational } from "@/features/payments/model/mercado-pago.model"
+import { usePaymentReadiness } from "@/features/bank-transfers/hooks/use-payment-readiness"
 import { InviteStudentSheet } from "@/features/plan-invitations/components/invite-student-sheet"
 import { formatCurrency } from "@/lib/format"
 import { useDeactivatePlan, useMyPlans } from "../hooks/use-subscription-plans"
@@ -173,8 +172,9 @@ export function PlansScreen() {
 }
 
 /**
- * A paid plan with no Mercado Pago account behind it cannot be charged, so the
- * trainer would collect acceptances and no money.
+ * A paid plan with no way to get paid behind it —neither Mercado Pago linked
+ * nor bank details for transfers— cannot be charged, so the trainer would
+ * collect acceptances and no money.
  *
  * Shown only once there is a paid plan to charge for — a trainer who has not
  * created anything yet does not need a payments errand — and only when the
@@ -182,16 +182,16 @@ export function PlansScreen() {
  * and reports itself on the payments screen.
  */
 function PaymentsNotice({ hasPaidPlans }: { hasPaidPlans: boolean }) {
-  const connection = useMercadoPagoConnection()
+  const payments = usePaymentReadiness()
 
-  if (!hasPaidPlans || !connection.isSuccess || isOperational(connection.data)) return null
+  if (!hasPaidPlans || !payments.isKnown || payments.ready) return null
 
   return (
     <p className="flex items-start gap-2 rounded-lg border border-warning bg-warning-surface p-3 text-body text-warning-text">
       <Wallet className="mt-0.5 size-4 shrink-0" />
       <span className="text-pretty">
-        Tus alumnos no pueden pagar estos planes todavía: falta vincular tu cuenta de Mercado
-        Pago.{" "}
+        Tus alumnos no pueden pagar estos planes todavía: vinculá tu cuenta de Mercado Pago o
+        completá tus datos bancarios para recibir transferencias.{" "}
         <Link href="/dashboard/payments" className="font-medium underline underline-offset-4">
           Configurar cobros
         </Link>

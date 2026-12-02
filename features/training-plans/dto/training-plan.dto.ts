@@ -55,6 +55,11 @@ export interface ExerciseResponseDTO {
   plannedSets: PlannedSetResponseDTO[]
   /** Missing on responses from a backend older than V67: treat as `REPS_WEIGHT`. */
   trackingMode?: TrackingMode
+  /**
+   * The weight is per dumbbell; the volume counts the pair (`LoadPerSide.java`).
+   * Optional for responses from a backend that predates the field.
+   */
+  loadPerSide?: boolean
 }
 
 export interface TrainingDayResponseDTO {
@@ -118,6 +123,8 @@ export interface ExerciseRequestDTO {
   /** Per-set targets; wins over the flat fields when present. */
   plannedSets: PlannedSetRequestDTO[] | null
   trackingMode: TrackingMode
+  /** `Boolean`: null means "derive from the catalogue" (`LoadPerSide.resolve`). */
+  loadPerSide: boolean | null
 }
 
 /**

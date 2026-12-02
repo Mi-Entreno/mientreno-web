@@ -10,9 +10,9 @@ import type {
   UpdateTrainingPlanRequestDTO,
 } from "../dto/training-plan.dto"
 import {
-  emptyDay,
   formatDuration,
   nextKey,
+  normalizeWeek,
   parseDuration,
   type EditorDay,
   type EditorExercise,
@@ -72,6 +72,7 @@ export function toPlanExercise(dto: ExerciseResponseDTO): PlanExercise {
     equipment: dto.equipment,
     plannedSets: toPlannedSets(dto),
     trackingMode: dto.trackingMode ?? "REPS_WEIGHT",
+    loadPerSide: dto.loadPerSide ?? false,
   }
 }
 
@@ -130,8 +131,8 @@ function toEditorExercise(exercise: PlanExercise): EditorExercise {
     // The unit is per exercise in the editor: mixing kg and lb across sets of
     // the same movement is not a real use case and would only add a trap.
     weightUnit: exercise.weightUnit ?? exercise.plannedSets[0]?.weightUnit ?? "",
+    loadPerSide: exercise.loadPerSide,
     restSeconds: exercise.restSeconds === null ? "" : String(exercise.restSeconds),
-    durationSeconds: exercise.durationSeconds === null ? "" : String(exercise.durationSeconds),
     trainerNotes: exercise.trainerNotes ?? "",
     mediaUrl: exercise.mediaUrl,
   }
@@ -141,15 +142,15 @@ export function toEditorPlan(plan: TrainingPlan): EditorPlan {
   return {
     title: plan.title,
     notes: plan.notes,
-    days:
-      plan.days.length > 0
-        ? plan.days.map((day) => ({
-            key: nextKey("day"),
-            label: day.label,
-            restDay: day.restDay,
-            exercises: day.exercises.map(toEditorExercise),
-          }))
-        : [emptyDay(0)],
+    // Plans from before the fixed week may have fewer than seven days.
+    days: normalizeWeek(
+      plan.days.map((day) => ({
+        key: nextKey("day"),
+        label: day.label,
+        restDay: day.restDay,
+        exercises: day.exercises.map(toEditorExercise),
+      })),
+    ),
   }
 }
 
@@ -186,6 +187,7 @@ function toExerciseRequest(exercise: EditorExercise, index: number): ExerciseReq
       durationSeconds: firstSet ? parseDuration(firstSet.duration) : null,
       mediaUrl: exercise.mediaUrl,
       trainerNotes: emptyToNull(exercise.trainerNotes),
+      loadPerSide: false,
       plannedSets: exercise.sets.map((set, setIndex) => ({
         setNumber: setIndex + 1,
         targetReps: null,
@@ -212,10 +214,15 @@ function toExerciseRequest(exercise: EditorExercise, index: number): ExerciseReq
     weightValue: firstSet ? toNumberOrNull(firstSet.weightValue) : null,
     weightUnit,
     restSeconds: toNumberOrNull(exercise.restSeconds),
-    durationSeconds: toNumberOrNull(exercise.durationSeconds),
+    // Time is only planned on `DURATION` exercises; the editor has no duration
+    // field for reps and load.
+    durationSeconds: null,
     // Round-tripped untouched so an edit never unlinks a video.
     mediaUrl: exercise.mediaUrl,
     trainerNotes: emptyToNull(exercise.trainerNotes),
+    // Always sent: null would make the backend re-derive it from the catalogue
+    // and silently undo the trainer's choice.
+    loadPerSide: exercise.loadPerSide,
     plannedSets: exercise.sets.map((set, setIndex) => ({
       setNumber: setIndex + 1,
       targetReps: toNumberOrNull(set.reps),

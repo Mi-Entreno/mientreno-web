@@ -15,14 +15,13 @@ export function TermsOfService() {
 
         <p>
           Mi Entreno también cuenta con un sistema de desafíos con recompensa por
-          constancia: los comercios adheridos proponen objetivos de
-          entrenamiento y, al completarlos dentro del período de vigencia, el
-          alumno obtiene la recompensa asociada a ese desafío.
+          constancia: se proponen objetivos de entrenamiento y, al completarlos
+          dentro del período de vigencia, el alumno obtiene la recompensa
+          asociada a ese desafío.
         </p>
 
         <p>
-          Este panel web puede ser utilizado por entrenadores y comercios
-          adheridos. Los alumnos utilizan principalmente la aplicación móvil,
+          Este panel web puede ser utilizado por entrenadores. Los alumnos utilizan principalmente la aplicación móvil,
           aunque algunas funcionalidades pueden estar disponibles también desde
           otros canales.
         </p>
@@ -59,9 +58,9 @@ export function TermsOfService() {
           </li>
 
           <li>
-            Los entrenadores y comercios son responsables de que la información
-            profesional o comercial que proporcionen sea correcta y esté
-            actualizada.
+            Los entrenadores son responsables de que la información profesional
+            que proporcionen sea correcta y esté actualizada, incluidos los
+            datos bancarios que carguen para recibir pagos.
           </li>
 
           <li>
@@ -129,8 +128,8 @@ export function TermsOfService() {
 
       <LegalSection title="Lo que publicás">
         <p>
-          Los planes, ejercicios, rutinas, textos, fotos, videos, productos y
-          demás contenidos que cargues en Mi Entreno siguen siendo tuyos o de
+          Los planes, ejercicios, rutinas, textos, fotos, videos y demás
+          contenidos que cargues en Mi Entreno siguen siendo tuyos o de
           quien tenga legítimamente sus derechos.
         </p>
 
@@ -142,9 +141,7 @@ export function TermsOfService() {
 
         <p>
           Los entrenadores podrán mostrar sus rutinas y contenidos a los alumnos
-          a los que correspondan. Los comercios podrán mostrar sus productos y
-          promociones a los usuarios cuando formen parte del catálogo o programa
-          de recompensas.
+          a los que correspondan.
         </p>
 
         <p>
@@ -180,6 +177,27 @@ export function TermsOfService() {
         </p>
 
         <p>
+          Los entrenadores también pueden ofrecer a sus alumnos el pago por
+          transferencia bancaria. Para recibir pagos por transferencia, el
+          entrenador debe completar sus datos bancarios en Mi Entreno, y es el
+          único responsable de que esos datos sean correctos y estén
+          actualizados.
+        </p>
+
+        <p>
+          Las transferencias se realizan directamente entre el alumno y la
+          cuenta bancaria del entrenador: Mi Entreno no interviene en la
+          operación, no recibe ni retiene los fondos y no verifica la
+          titularidad de la cuenta informada. En consecuencia, Mi Entreno no es
+          responsable por transferencias realizadas a datos bancarios erróneos o
+          desactualizados, ni por transferencias demoradas, rechazadas, no
+          acreditadas o mal informadas, ni por los reclamos o devoluciones que
+          surjan de ellas, que deben resolverse entre el alumno y el entrenador.
+          La confirmación de un pago por transferencia dentro de la plataforma
+          la realiza el entrenador.
+        </p>
+
+        <p>
           Una operación puede quedar pendiente, ser aprobada, rechazada,
           cancelada o reembolsada. La activación de un servicio puede depender
           de la confirmación efectiva del pago.
@@ -194,17 +212,17 @@ export function TermsOfService() {
 
       <LegalSection title="Desafíos y recompensas">
         <p>
-          Mi Entreno cuenta con un sistema de desafíos mediante el cual los
-          comercios adheridos proponen objetivos de entrenamiento y ofrecen una
-          recompensa a quienes los completan.
+          Mi Entreno cuenta con un sistema de desafíos mediante el cual se
+          proponen objetivos de entrenamiento con una recompensa para quienes
+          los completan.
         </p>
 
         <p>
           Cada desafío indica las condiciones que hay que cumplir, el período
           durante el cual puede aceptarse y completarse, la recompensa asociada y
           la cantidad de unidades disponibles. Esas condiciones son las que rigen
-          para quien lo acepta, incluso si el comercio modifica o da de baja el
-          desafío después.
+          para quien lo acepta, incluso si el desafío se modifica o se da de
+          baja después.
         </p>
 
         <p>
@@ -228,11 +246,10 @@ export function TermsOfService() {
         </p>
 
         <p>
-          Las recompensas publicadas por comercios adheridos son responsabilidad
-          del comercio que las ofrece, incluyendo su disponibilidad,
-          características, entrega, garantía y servicio posventa. El canje se
-          realiza presentando en el comercio el código que la aplicación entrega
-          al alumno.
+          Cuando una recompensa sea ofrecida por un tercero, su disponibilidad,
+          características, entrega, garantía y servicio posventa son
+          responsabilidad de quien la ofrece. El canje se realiza siguiendo las
+          instrucciones que la aplicación indica para cada desafío.
         </p>
 
         <p>
@@ -444,9 +461,11 @@ export function TermsOfService() {
 
         <p>
           Tampoco somos responsables por las decisiones profesionales adoptadas
-          por un entrenador respecto de sus alumnos ni por la ejecución que un
-          usuario realice de una rutina o ejercicio, en la medida permitida por
-          la legislación aplicable.
+          por un entrenador respecto de sus alumnos, por la ejecución que un
+          usuario realice de una rutina o ejercicio, ni por los pagos que un
+          alumno y su entrenador acuerden y realicen directamente entre sí,
+          como las transferencias bancarias, en la medida permitida por la
+          legislación aplicable.
         </p>
 
         <p>

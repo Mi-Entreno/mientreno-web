@@ -44,14 +44,13 @@ export const NEUTRAL_BRAND: AuthBrandCopy = {
       <span className="text-brand-green">Crecé.</span>
     </>
   ),
-  copy: "Mi Entreno conecta a los alumnos con su entrenador y premia la constancia: los comercios proponen desafíos con recompensa, y lo que el alumno entrena lo acerca a un premio real.",
+  copy: "Mi Entreno conecta a los alumnos con su entrenador y premia la constancia: cada entrenamiento suma, y lo que el alumno entrena lo acerca a sus objetivos.",
   features: [
     { icon: Dumbbell, label: "Planes de entrenamiento y nutrición" },
     { icon: Users, label: "El progreso de cada alumno, al día" },
-    { icon: Gift, label: "Desafíos con premio, puestos por comercios" },
-    { icon: Store, label: "Comercios que ponen los premios" },
+    { icon: Gift, label: "Desafíos que premian la constancia" },
   ],
-  note: "© 2026 JJTECH",
+  note: "© 2026 Mi Entreno",
 }
 
 /** Un entrenador que entra a su panel, o que está creándose la cuenta. */

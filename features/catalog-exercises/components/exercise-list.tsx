@@ -42,7 +42,7 @@ export function ExerciseList({
 }: ExerciseListProps) {
   if (isLoading) {
     return (
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-3 sm:grid-cols-2">
         {Array.from({ length: 6 }).map((_, index) => (
           <li key={index}>
             <Skeleton className="h-24 w-full rounded-xl" />
@@ -72,28 +72,37 @@ export function ExerciseList({
         {totalItems} {totalItems === 1 ? "ejercicio" : "ejercicios"}
       </p>
 
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Two columns at most: the list lives in the picker sheet
+          (`sm:max-w-2xl`), and breakpoints follow the viewport, not the sheet,
+          so a third column squeezed the cards until the titles spilled out. */}
+      <ul className="grid gap-3 sm:grid-cols-2">
         {exercises.map((exercise) => (
           <li
             key={exercise.id}
-            className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
+            className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-xl border border-border bg-card p-4"
           >
             <div className="flex items-start gap-3">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
                 <Dumbbell className="size-4" />
               </div>
-              <h3 className="min-w-0 font-medium text-balance">{exercise.title}</h3>
+              <h3 className="line-clamp-3 min-w-0 flex-1 font-medium wrap-break-word" title={exercise.title}>
+                {exercise.title}
+              </h3>
             </div>
 
-            <ul className="flex flex-wrap gap-1.5">
+            <ul className="flex min-w-0 flex-wrap gap-1.5 [&>li]:min-w-0 [&>li]:max-w-full">
               {exercise.muscleGroup && (
                 <li>
-                  <Badge variant="secondary">{exercise.muscleGroup}</Badge>
+                  <Badge variant="secondary" className="max-w-full" title={exercise.muscleGroup}>
+                    <span className="min-w-0 truncate">{exercise.muscleGroup}</span>
+                  </Badge>
                 </li>
               )}
               {exercise.equipment && (
                 <li>
-                  <Badge variant="outline">{exercise.equipment}</Badge>
+                  <Badge variant="outline" className="max-w-full" title={exercise.equipment}>
+                    <span className="min-w-0 truncate">{exercise.equipment}</span>
+                  </Badge>
                 </li>
               )}
             </ul>

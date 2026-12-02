@@ -3,12 +3,16 @@ import { describe, expect, it } from "vitest"
 import {
   MAX_REPS_DIGITS,
   MAX_SECONDS_DIGITS,
-  cloneDay,
+  WEEK_DAYS,
   cloneExercise,
   countExercises,
+  dayHeading,
+  dayTitle,
+  defaultLoadPerSide,
   emptyDay,
   emptyExercise,
   emptyPlan,
+  normalizeWeek,
   defaultTrackingMode,
   exerciseIssue,
   parseDuration,
@@ -72,31 +76,50 @@ describe("cloneExercise", () => {
   })
 })
 
-describe("cloneDay", () => {
-  it("copies the exercises and marks the label as a copy", () => {
-    const day = { ...emptyDay(0), label: "Torso · Empuje", exercises: [exercise(), exercise()] }
-    const copy = cloneDay(day)
+describe("the fixed week", () => {
+  it("starts a plan with Monday to Sunday, every day a rest day", () => {
+    const plan = emptyPlan()
 
-    expect(copy.label).toBe("Torso · Empuje (copia)")
-    expect(copy.exercises).toHaveLength(2)
-    expect(copy.key).not.toBe(day.key)
+    expect(plan.days).toHaveLength(7)
+    expect(plan.days.every((day) => day.restDay && day.exercises.length === 0)).toBe(true)
+    expect(plan.days.every((day) => day.label === "")).toBe(true)
+    expect(WEEK_DAYS[0]).toBe("Lunes")
+    expect(WEEK_DAYS[6]).toBe("Domingo")
   })
 
-  it("leaves an unnamed day unnamed rather than calling it '(copia)'", () => {
-    expect(cloneDay({ ...emptyDay(0), label: "   " }).label).toBe("")
+  it("pads a shorter plan with rest days, keeping what it had in place", () => {
+    const monday = { ...emptyDay(), label: "Pecho", restDay: false, exercises: [exercise()] }
+    const days = normalizeWeek([monday])
+
+    expect(days).toHaveLength(7)
+    expect(days[0]).toBe(monday)
+    expect(days.slice(1).every((day) => day.restDay)).toBe(true)
   })
 
-  it("keeps a rest day a rest day", () => {
-    const copy = cloneDay({ ...emptyDay(0), restDay: true })
-    expect(copy.restDay).toBe(true)
+  it("never drops days past Sunday — that would delete exercises on save", () => {
+    const eight = Array.from({ length: 8 }, () => ({ ...emptyDay(), restDay: false, exercises: [exercise()] }))
+    expect(normalizeWeek(eight)).toHaveLength(8)
   })
 
-  it("produces exercises the original does not share", () => {
-    const day = { ...emptyDay(0), exercises: [exercise()] }
-    const copy = cloneDay(day)
+  it("reads the old default 'Día N' labels as no title", () => {
+    expect(dayTitle("Día 3")).toBe("")
+    expect(dayTitle("  Pecho ")).toBe("Pecho")
+    expect(dayTitle(null)).toBe("")
+  })
 
-    copy.exercises[0].name = "Otro"
-    expect(day.exercises[0].name).toBe("Press banca")
+  it("heads a day with the weekday and, when there is one, the title", () => {
+    expect(dayHeading(0, "Pecho")).toBe("Lunes · Pecho")
+    expect(dayHeading(2, "Día 3")).toBe("Miércoles")
+    expect(dayHeading(7, "")).toBe("Día 8")
+  })
+})
+
+describe("defaultLoadPerSide", () => {
+  it("is on for dumbbells, whatever the casing, and off for everything else", () => {
+    expect(defaultLoadPerSide("Mancuernas")).toBe(true)
+    expect(defaultLoadPerSide(" mancuernas ")).toBe(true)
+    expect(defaultLoadPerSide("Barra")).toBe(false)
+    expect(defaultLoadPerSide(null)).toBe(false)
   })
 })
 
@@ -105,8 +128,8 @@ describe("countExercises", () => {
     const plan = {
       ...emptyPlan(),
       days: [
-        { ...emptyDay(0), exercises: [exercise(), exercise()] },
-        { ...emptyDay(1), restDay: true, exercises: [exercise()] },
+        { ...emptyDay(), restDay: false, exercises: [exercise(), exercise()] },
+        { ...emptyDay(), restDay: true, exercises: [exercise()] },
       ],
     }
 
