@@ -13,7 +13,26 @@
  */
 
 /**
- * Whether merchants can create accounts. On unless set to `"false"`, so a
+ * Whether the merchant side of the product (comercios: their panel, sign-up,
+ * admin roster and every mention in the copy) exists at all.
+ *
+ * **Off unless set to `"true"`.** Merchants are not integrated yet, so a
+ * deploy that never heard of the flag shows no trace of them. The code under
+ * `features/brand`, `features/challenges` and `app/comercio` is kept on
+ * purpose — it comes back by flipping this, not by digging it out of git.
+ *
+ * Off means: every `/comercio/*` page and `/admin/comercios` is a 404, the
+ * `/auth/brand/*` handlers answer 404, the admin nav drops "Comercios" and
+ * the admin home is the verification queue instead of the merchant roster.
+ * The public copy (landing, login, support, legal) is written without
+ * merchants regardless, since it has to read well with the flag off.
+ */
+export function isBrandsEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_BRANDS_ENABLED === "true"
+}
+
+/**
+ * Whether merchants can create accounts. Requires `isBrandsEnabled()`. On unless set to `"false"`, so a
  * deploy that never heard of the flag keeps behaving as before.
  *
  * Off hides it as if it never existed: no links, `/comercio/register` is a 404
@@ -25,7 +44,7 @@
  * their panel, and `/comercio/login` still answers to anyone with the URL.
  */
 export function isBrandSignupEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_BRAND_SIGNUP_ENABLED !== "false"
+  return isBrandsEnabled() && process.env.NEXT_PUBLIC_BRAND_SIGNUP_ENABLED !== "false"
 }
 
 /**

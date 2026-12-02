@@ -1,11 +1,12 @@
 "use client"
 
-import { LogOut, Pencil, Settings, ShieldCheck } from "lucide-react"
+import { Gem, LogOut, Pencil, Settings, ShieldCheck } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { UserAvatar } from "@/components/shared/user-avatar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useLogout } from "@/features/auth/hooks/use-auth-actions"
+import { CurrentPlanChip } from "@/features/membership/components/current-plan-chip"
 import { useTrainerProfile } from "@/features/trainer-profile/hooks/use-trainer-profile"
 import { cn } from "@/lib/utils"
 import { navItems } from "./nav-items"
@@ -113,6 +114,11 @@ const FOOTER_ROW =
  * screen. It now lives in Ajustes only. The screens that actually need it (the
  * plans banner, the invite wizard) still deep-link straight to it, which is
  * where a trainer is when the question "¿cómo cobro?" comes up.
+ *
+ * "Mi plan" is the trainer's own plan with Mi Entreno (Gratis / Pro). It was
+ * reachable only from a card inside Ajustes, so Pro was effectively invisible;
+ * "Planes" in the main nav is a different thing — the plans the trainer sells
+ * to students.
  */
 function SidebarFooter({ isAdmin }: { isAdmin: boolean }) {
   const logout = useLogout()
@@ -133,6 +139,15 @@ function SidebarFooter({ isAdmin }: { isAdmin: boolean }) {
           Moderación
         </Link>
       )}
+
+      <Link
+        href="/dashboard/plan"
+        className={cn(FOOTER_ROW, "hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground")}
+      >
+        <Gem className="size-5" />
+        Mi plan
+        <CurrentPlanChip className="ml-auto" />
+      </Link>
 
       <Link
         href="/dashboard/settings"

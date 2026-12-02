@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 
+import { isBrandsEnabled } from "@/core/config/features"
 import { homeFor, isAdmin, isBrand, isTrainer } from "@/server/jwt"
 import { isCrossSiteWrite } from "@/server/same-origin"
 import { SESSION_COOKIE, readSessionFromRequest } from "@/server/session"
@@ -22,6 +23,31 @@ const PROFILE_PATH = "/dashboard/profile"
 const BRAND_HOME = "/comercio"
 const BRAND_PROFILE_PATH = "/comercio/perfil"
 const ADMIN_HOME = "/admin"
+
+/**
+ * Everything that belongs to the merchant side. While `isBrandsEnabled()` is
+ * off these answer 404 as if they did not exist; see `core/config/features.ts`.
+ */
+function isBrandPath(pathname: string): boolean {
+  return (
+    pathname === BRAND_HOME ||
+    pathname.startsWith(`${BRAND_HOME}/`) ||
+    pathname === "/admin/comercios" ||
+    pathname.startsWith("/auth/brand/")
+  )
+}
+
+/**
+ * Next's own 404. Rewriting to a path no route matches renders `not-found`
+ * with a 404 status, the same answer a URL that never existed gets — a blank
+ * `new NextResponse(null, { status: 404 })` would look like a broken page.
+ */
+function notFound(req: NextRequest) {
+  const url = req.nextUrl.clone()
+  url.pathname = "/404"
+  url.search = ""
+  return NextResponse.rewrite(url, { status: 404 })
+}
 
 function redirect(req: NextRequest, pathname: string, params?: Record<string, string>) {
   const url = req.nextUrl.clone()
@@ -51,6 +77,12 @@ export default async function proxy(req: NextRequest) {
   // 403 with no detail on purpose: the caller is not a user to be helped.
   if (isCrossSiteWrite(req)) {
     return NextResponse.json({ message: "Origen no permitido" }, { status: 403 })
+  }
+
+  // Merchants are switched off: their routes do not exist, whoever asks. Before
+  // the session read so the answer does not depend on who is signed in.
+  if (!isBrandsEnabled() && isBrandPath(pathname)) {
+    return notFound(req)
   }
 
   const session = await readSessionFromRequest(req)

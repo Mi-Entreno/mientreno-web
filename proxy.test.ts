@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server"
-import { describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import proxy from "./proxy"
 import { SESSION_COOKIE, encodeSession } from "@/server/session"
@@ -23,6 +23,11 @@ import {
  */
 
 const ORIGIN = "https://panel.mientreno.test"
+
+// The merchant matrix below is about routing with merchants switched on; the
+// switched-off behaviour has its own block at the end.
+beforeEach(() => vi.stubEnv("NEXT_PUBLIC_BRANDS_ENABLED", "true"))
+afterEach(() => vi.unstubAllEnvs())
 
 async function request(pathname: string, token?: string) {
   const headers = new Headers({
@@ -248,5 +253,28 @@ describe("no combination loops", () => {
         expect((await hop(current, carried)).to, `cadena que arranca en ${start}`).toBeNull()
       }
     }
+  })
+})
+
+describe("with merchants switched off", () => {
+  beforeEach(() => vi.stubEnv("NEXT_PUBLIC_BRANDS_ENABLED", "false"))
+
+  async function status(pathname: string, token?: string) {
+    return (await proxy(await request(pathname, token))).status
+  }
+
+  it("answers 404 for every merchant route, signed in or not", async () => {
+    expect(await status("/comercio")).toBe(404)
+    expect(await status("/comercio/login")).toBe(404)
+    expect(await status("/comercio/register")).toBe(404)
+    expect(await status("/comercio/perfil", brandToken)).toBe(404)
+    expect(await status("/admin/comercios", adminOnlyToken)).toBe(404)
+    expect(await status("/auth/brand/register")).toBe(404)
+  })
+
+  it("leaves the trainer panel and the rest of moderation alone", async () => {
+    expect(await destination("/dashboard", trainerToken)).toBeNull()
+    expect(await destination("/admin", trainerAdminToken)).toBeNull()
+    expect(await destination("/admin/comercios-no", trainerAdminToken)).toBeNull()
   })
 })

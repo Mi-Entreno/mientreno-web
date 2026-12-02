@@ -16,12 +16,12 @@ const STEPS = [
   {
     icon: Trophy,
     title: "Aceptá un desafío",
-    copy: "Los comercios proponen objetivos con premio: entrená cinco días, levantá 5.000 kg. Elegís cuál querés.",
+    copy: "Objetivos concretos para mantener la constancia: entrená cinco días, levantá 5.000 kg. Elegís cuál querés.",
   },
   {
     icon: Gift,
     title: "Llevate el premio",
-    copy: "Al completarlo se desbloquea la recompensa. Mostrás el código en el comercio y la retirás.",
+    copy: "Al completarlo se desbloquea la recompensa y la ves en la app.",
   },
 ]
 

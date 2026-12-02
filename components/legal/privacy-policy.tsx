@@ -31,8 +31,8 @@ export function PrivacyPolicy() {
       <LegalSection title="Quién es responsable de tus datos">
         <p>
           Mi Entreno conecta a alumnos con entrenadores, permite gestionar planes de entrenamiento y
-          nutrición, registrar entrenamientos y progreso, y participar en desafíos que ofrecen
-          comercios adheridos a cambio de recompensas. Esta política se aplica a la aplicación móvil,
+          nutrición, registrar entrenamientos y progreso, y participar en desafíos a cambio de
+          recompensas. Esta política se aplica a la aplicación móvil,
           a este panel web y a los servicios asociados.
         </p>
         <p>
@@ -70,11 +70,6 @@ export function PrivacyPolicy() {
           guardamos cifradas.
         </p>
         <p>
-          <strong>Si sos comercio:</strong> nombre comercial, razón social, CUIT, logo, rubro, datos
-          de contacto, redes, dirección del punto de retiro con sus coordenadas, y los desafíos y
-          recompensas que publicás.
-        </p>
-        <p>
           <strong>Si sos alumno:</strong> altura, peso, porcentaje de grasa corporal, objetivos,
           experiencia, nivel de actividad y tipo de entrenamiento. Opcionalmente, tus alergias
           alimentarias (ver &quot;Datos de salud&quot;).
@@ -96,7 +91,7 @@ export function PrivacyPolicy() {
         <p>
           <strong>Ubicación:</strong> la app sólo la pide si elegís ordenar los desafíos por
           &quot;Más cercanos&quot;. La redondea a unos 100 metros antes de enviarla, la usamos para
-          ordenar los comercios por distancia y no la guardamos. Podés negar el permiso y usar todo lo
+          ordenar los desafíos por distancia y no la guardamos. Podés negar el permiso y usar todo lo
           demás.
         </p>
       </LegalSection>
@@ -204,10 +199,6 @@ export function PrivacyPolicy() {
           <strong>Como alumno</strong> ves el perfil público del entrenador y, si le pagás por
           transferencia, los datos bancarios que cargó para cobrar.
         </p>
-        <p>
-          <strong>Los comercios</strong> no ven tu historial de entrenamiento: ven tu nombre de pila,
-          el estado de tu participación en sus desafíos y el código de canje cuando lo presentás.
-        </p>
       </LegalSection>
 
       <LegalSection title="Desafíos y procesamiento automático">
@@ -256,10 +247,6 @@ export function PrivacyPolicy() {
         <ul>
           <li>Google y Apple, cuando ingresás con sus cuentas.</li>
           <li>Mercado Pago, cuando pagás o cuando un entrenador vincula su cuenta.</li>
-          <li>
-            OpenStreetMap (Nominatim), que recibe la dirección que un comercio escribe para ubicar su
-            punto de retiro en el mapa.
-          </li>
         </ul>
         <p>
           También podemos revelar datos cuando lo exija una ley o una autoridad competente, o para
@@ -284,7 +271,7 @@ export function PrivacyPolicy() {
         </p>
         <p>
           Las notificaciones push (recordatorios, novedades de tu entrenador, avances de desafíos y
-          recompensas) se pueden apagar desde la app. Los avisos de desafíos nuevos de comercios
+          recompensas) se pueden apagar desde la app. Los avisos de desafíos nuevos
           tienen su propio interruptor, así que podés dejar de recibirlos sin perder los
           recordatorios. Hoy no enviamos comunicaciones comerciales por email.
         </p>

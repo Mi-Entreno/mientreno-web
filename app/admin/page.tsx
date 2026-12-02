@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation"
+
+import { isBrandsEnabled } from "@/core/config/features"
 import { BrandsList } from "@/features/admin/components/brands-list"
 
 /**
@@ -9,5 +12,8 @@ import { BrandsList } from "@/features/admin/components/brands-list"
  * plataforma es decidir quién puede publicar.
  */
 export default function AdminPage() {
+  // With merchants switched off there is no roster; the identity queue is the
+  // next thing a moderator comes here for.
+  if (!isBrandsEnabled()) redirect("/admin/verificaciones")
   return <BrandsList />
 }

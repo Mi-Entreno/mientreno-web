@@ -121,9 +121,28 @@ describe("toEditorPlan", () => {
     expect(bodyweight.weightUnit).toBe("BODYWEIGHT")
   })
 
-  it("always leaves at least one day to edit", () => {
+  it("always opens the whole week, Monday to Sunday", () => {
     const editor = toEditorPlan(toTrainingPlan({ ...RESPONSE, days: [] }))
-    expect(editor.days).toHaveLength(1)
+    expect(editor.days).toHaveLength(7)
+    expect(editor.days.every((day) => day.restDay)).toBe(true)
+  })
+
+  it("round-trips the per-dumbbell flag so a save never resets it", () => {
+    const response = structuredClone(RESPONSE)
+    // Prensa: second exercise of Tuesday once sorted.
+    response.days[0].exercises[0].loadPerSide = true
+    const body = toPlanBody(toEditorPlan(toTrainingPlan(response)))
+
+    expect(body.days[1].exercises[1].loadPerSide).toBe(true)
+    expect(body.days[1].exercises[0].loadPerSide).toBe(false)
+  })
+
+  it("never sends a duration on a reps-and-load exercise", () => {
+    const response = structuredClone(RESPONSE)
+    response.days[0].exercises[0].durationSeconds = 45
+    const body = toPlanBody(toEditorPlan(toTrainingPlan(response)))
+
+    expect(body.days[1].exercises[1].durationSeconds).toBeNull()
   })
 })
 

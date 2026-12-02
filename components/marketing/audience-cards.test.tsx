@@ -5,9 +5,9 @@ import { AudienceCards } from "./audience-cards"
 import { SiteFooter } from "./site-footer"
 
 /**
- * `NEXT_PUBLIC_BRAND_SIGNUP_ENABLED=false` tiene que borrar a los comercios de
- * la portada —tarjeta y enlace del pie— sin tocar a los entrenadores.
- * `/comercio/login` sigue existiendo; sólo deja de anunciarse.
+ * Los comercios sólo aparecen en la portada con `NEXT_PUBLIC_BRANDS_ENABLED`
+ * prendido, y aun así `NEXT_PUBLIC_BRAND_SIGNUP_ENABLED=false` tiene que
+ * borrarlos —tarjeta y enlace del pie— sin tocar a los entrenadores.
  */
 describe("los comercios en la portada", () => {
   afterEach(() => vi.unstubAllEnvs())
@@ -16,7 +16,16 @@ describe("los comercios en la portada", () => {
     return [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"))
   }
 
-  it("muestran su tarjeta por defecto", () => {
+  it("no aparecen mientras los comercios estén apagados, que es el default", () => {
+    const { container } = render(<AudienceCards />)
+
+    expect(hrefs(container)).toEqual(["/login", "/register"])
+    expect(screen.queryByText(/comercio/i)).not.toBeInTheDocument()
+    expect(hrefs(render(<SiteFooter />).container)).not.toContain("/comercio/login")
+  })
+
+  it("muestran su tarjeta con los comercios prendidos", () => {
+    vi.stubEnv("NEXT_PUBLIC_BRANDS_ENABLED", "true")
     const { container } = render(<AudienceCards />)
 
     expect(hrefs(container)).toEqual(
@@ -25,7 +34,8 @@ describe("los comercios en la portada", () => {
     expect(screen.getByRole("heading", { name: /desde dónde entrás/i })).toBeInTheDocument()
   })
 
-  it("desaparecen de las tarjetas con el flag apagado", () => {
+  it("desaparecen de las tarjetas con el registro apagado", () => {
+    vi.stubEnv("NEXT_PUBLIC_BRANDS_ENABLED", "true")
     vi.stubEnv("NEXT_PUBLIC_BRAND_SIGNUP_ENABLED", "false")
     const { container } = render(<AudienceCards />)
 
@@ -34,7 +44,8 @@ describe("los comercios en la portada", () => {
     expect(screen.queryByRole("heading", { name: /desde dónde entrás/i })).not.toBeInTheDocument()
   })
 
-  it("desaparecen del pie con el flag apagado", () => {
+  it("desaparecen del pie con el registro apagado", () => {
+    vi.stubEnv("NEXT_PUBLIC_BRANDS_ENABLED", "true")
     expect(hrefs(render(<SiteFooter />).container)).toContain("/comercio/login")
 
     vi.stubEnv("NEXT_PUBLIC_BRAND_SIGNUP_ENABLED", "false")

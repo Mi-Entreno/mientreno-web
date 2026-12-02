@@ -104,15 +104,16 @@ describe("InvitationResponseScreen", () => {
     expect(pay).toHaveAttribute("href", "https://mp/checkout")
   })
 
-  it("says the trainer cannot charge yet when there is no checkout to send them to", async () => {
-    // §5.6: a paid plan whose trainer never linked Mercado Pago. Nothing to pay,
-    // so nothing that could make them a student.
+  it("points to a transfer from the app when there is no checkout to send them to", async () => {
+    // A paid plan whose trainer takes transfers but never linked Mercado Pago:
+    // no checkout, and still nothing that makes them a student until paid.
     acceptResponse = { ...acceptResponse, checkoutUrl: null }
     renderScreen()
 
     fireEvent.click(await screen.findByRole("button", { name: /Aceptar plan/ }))
 
-    expect(await screen.findByText(/todavía no puede recibir pagos/)).toBeInTheDocument()
+    expect(await screen.findByText(/recibe el pago por transferencia/)).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: /Pagar con Mercado Pago/ })).not.toBeInTheDocument()
     expect(screen.queryByText(/Ya eres alumno/)).not.toBeInTheDocument()
   })
 

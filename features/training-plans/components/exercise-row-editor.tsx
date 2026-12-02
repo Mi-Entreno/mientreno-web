@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import {
@@ -86,15 +87,19 @@ export function ExerciseRowEditor({
             </p>
           )}
 
-          <ul className="mt-2 flex flex-wrap items-center gap-1.5">
+          <ul className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 [&>li]:min-w-0 [&>li]:max-w-full">
             {exercise.muscleGroup && (
               <li>
-                <Badge variant="secondary">{exercise.muscleGroup}</Badge>
+                <Badge variant="secondary" className="max-w-full" title={exercise.muscleGroup}>
+                  <span className="min-w-0 truncate">{exercise.muscleGroup}</span>
+                </Badge>
               </li>
             )}
             {exercise.equipment && (
               <li>
-                <Badge variant="outline">{exercise.equipment}</Badge>
+                <Badge variant="outline" className="max-w-full" title={exercise.equipment}>
+                  <span className="min-w-0 truncate">{exercise.equipment}</span>
+                </Badge>
               </li>
             )}
             {isCustom && (
@@ -171,8 +176,9 @@ export function ExerciseRowEditor({
       <div className="flex flex-col gap-2">
         <Label>Registrar</Label>
         {/* Cardio se planifica en tiempo: el alumno corre un timer por serie en
-            vez de cargar reps y peso. Cambiar de modo no borra lo cargado en
-            el otro, por si fue un click de más. */}
+            vez de cargar reps y peso. Es el único modo con duración. Cambiar
+            de modo no borra lo cargado en el otro, por si fue un click de más,
+            pero el mapper sólo manda lo del modo elegido. */}
         <OptionGroup<TrackingMode>
           name={`${exercise.key}-mode`}
           label="Qué registra el alumno"
@@ -183,7 +189,7 @@ export function ExerciseRowEditor({
         />
       </div>
 
-      <div className={cn("grid grid-cols-2 gap-3", !byDuration && "sm:grid-cols-4")}>
+      <div className={cn("grid grid-cols-2 gap-3", !byDuration && "sm:grid-cols-3")}>
         <NumberField
           id={`${exercise.key}-sets`}
           label="Series"
@@ -206,18 +212,9 @@ export function ExerciseRowEditor({
           disabled={disabled}
           onChange={(restSeconds) => onChange({ restSeconds })}
         />
-        {/* En cardio la duración va por serie, abajo; dejar también esta sería
-            tener dos lugares para el mismo número. */}
-        {!byDuration && (
-          <NumberField
-            id={`${exercise.key}-duration`}
-            label="Duración (s)"
-            value={exercise.durationSeconds}
-            maxDigits={MAX_SECONDS_DIGITS}
-            disabled={disabled}
-            onChange={(durationSeconds) => onChange({ durationSeconds })}
-          />
-        )}
+        {/* No hay "Duración" para reps y peso: no se le mostraba al alumno y
+            los entrenadores no sabían a qué se refería. El tiempo se planifica
+            sólo en el modo "Tiempo", por serie, abajo. */}
 
         <div className={cn("flex flex-col gap-2", byDuration && "hidden")}>
           <Label htmlFor={`${exercise.key}-unit`}>Unidad</Label>
@@ -253,6 +250,22 @@ export function ExerciseRowEditor({
           </select>
         </div>
       </div>
+
+      {!byDuration && exercise.weightUnit !== "BODYWEIGHT" && (
+        // El peso de una mancuerna, no del par: así lo anota el alumno y así lo
+        // muestra con "c/u". El backend duplica el volumen, nunca lo anotado.
+        <div className="flex items-center gap-2">
+          <Switch
+            id={`${exercise.key}-per-side`}
+            checked={exercise.loadPerSide}
+            disabled={disabled}
+            onCheckedChange={(loadPerSide: boolean) => onChange({ loadPerSide })}
+          />
+          <Label htmlFor={`${exercise.key}-per-side`} className="cursor-pointer">
+            Peso por mancuerna (c/u)
+          </Label>
+        </div>
+      )}
 
       {/* Per-set targets. Reps and load can differ between sets, so each one
           gets its own row rather than a single value applied to all. */}
@@ -319,22 +332,33 @@ export function ExerciseRowEditor({
                     })
                   }
                 />
-                <Input
-                  aria-label={`Peso de la serie ${index + 1}`}
-                  inputMode="decimal"
-                  placeholder="Peso"
-                  value={set.weightValue}
-                  disabled={disabled || exercise.weightUnit === "BODYWEIGHT"}
-                  onChange={(event) =>
-                    onChange({
-                      sets: exercise.sets.map((current, position) =>
-                        position === index
-                          ? { ...current, weightValue: sanitizeDecimal(event.target.value) }
-                          : current,
-                      ),
-                    })
-                  }
-                />
+                <div className="relative min-w-0 flex-1">
+                  <Input
+                    aria-label={`Peso de la serie ${index + 1}${exercise.loadPerSide ? " (por mancuerna)" : ""}`}
+                    inputMode="decimal"
+                    placeholder="Peso"
+                    value={set.weightValue}
+                    disabled={disabled || exercise.weightUnit === "BODYWEIGHT"}
+                    className={cn(exercise.loadPerSide && "pr-10")}
+                    onChange={(event) =>
+                      onChange({
+                        sets: exercise.sets.map((current, position) =>
+                          position === index
+                            ? { ...current, weightValue: sanitizeDecimal(event.target.value) }
+                            : current,
+                        ),
+                      })
+                    }
+                  />
+                  {exercise.loadPerSide && (
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-body text-muted-foreground"
+                    >
+                      c/u
+                    </span>
+                  )}
+                </div>
               </>
             )}
           </div>
