@@ -12,7 +12,6 @@ function samplePlan(): EditorPlan {
     muscleGroup: "Espalda",
     weightUnit: "BODYWEIGHT" as const,
     trainerNotes: "Controlá la bajada",
-    mediaUrl: "https://media/x.mp4",
   }
   return {
     title: "Fuerza 3 días",
@@ -38,7 +37,6 @@ describe("plan template content", () => {
       muscleGroup: "Espalda",
       weightUnit: "BODYWEIGHT",
       trainerNotes: "Controlá la bajada",
-      mediaUrl: "https://media/x.mp4",
     })
     expect(restored.sets).toHaveLength(original.sets.length)
     expect(restored.key).not.toBe(original.key)

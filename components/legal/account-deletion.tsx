@@ -38,8 +38,8 @@ export function AccountDeletion() {
         <ul>
           <li>Tu cuenta se desactiva al instante: nadie puede entrar ni verla.</li>
           <li>
-            A los 30 días borramos tu perfil, tus datos físicos y alergias, tu progreso, tus fotos y
-            videos, tu registro de comidas, tus mensajes, tus reseñas, tus notificaciones y el vínculo
+            A los 30 días borramos tu perfil, tus datos físicos y alergias, tu progreso, tus fotos,
+            tu registro de comidas, tus mensajes, tus reseñas, tus notificaciones y el vínculo
             con Google o Apple.
           </li>
           <li>

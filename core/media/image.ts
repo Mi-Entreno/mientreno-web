@@ -1,7 +1,6 @@
 /**
- * Client-side gate for a profile photo, mirroring the shape of
- * `features/exercises/model/exercise.model.ts` — the project's existing upload
- * validation — so both uploads reject a file the same way.
+ * Client-side gate for an uploaded image (profile photo, reward image, ID
+ * photos), so every upload rejects a file the same way.
  *
  * Checked before the request leaves rather than letting the server answer: a
  * rejected transfer is wasted bandwidth, and the message the user gets here is

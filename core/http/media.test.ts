@@ -12,8 +12,8 @@ describe("toMediaUrl", () => {
   })
 
   it("keeps nested keys intact", () => {
-    expect(toMediaUrl("http://localhost:8080/api/files/videos/2026/07/clip.mp4")).toBe(
-      "/api/media/videos/2026/07/clip.mp4",
+    expect(toMediaUrl("http://localhost:8080/api/files/progress/2026/07/front.jpg")).toBe(
+      "/api/media/progress/2026/07/front.jpg",
     )
   })
 

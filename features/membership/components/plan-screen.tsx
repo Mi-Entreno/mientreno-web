@@ -117,7 +117,7 @@ function ProComingSoonCard() {
     <article className="flex flex-col gap-3 rounded-2xl border border-dashed border-border bg-card p-6">
       <p className="font-heading text-subtitle font-semibold tracking-tight">Pro</p>
       <p className="max-w-prose text-body text-muted-foreground text-pretty">
-        Alumnos ilimitados, videos de ejercicios, plantillas de planes y el tablero de adherencia. Muy pronto vas a
+        Alumnos ilimitados, plantillas de planes y el tablero de adherencia. Muy pronto vas a
         poder suscribirte desde acá.
       </p>
     </article>

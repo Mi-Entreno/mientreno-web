@@ -1,22 +1,12 @@
 "use client"
 
-import { Film, Moon, Video } from "lucide-react"
-import { useState } from "react"
+import { Moon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { ExerciseVideosSheet } from "@/features/exercises/components/exercise-videos-sheet"
 import { dayHeading, formatDuration, type PlanExercise, type TrainingPlan } from "../model/training-plan.model"
 
-/**
- * Read-only rendering of a plan version.
- *
- * Video management hangs off here rather than off the editor: exercises only
- * have ids once the plan is saved, and a draft's rows have none.
- */
+/** Read-only rendering of a plan version. */
 export function PlanView({ plan }: { plan: TrainingPlan }) {
-  const [videosFor, setVideosFor] = useState<number | null>(null)
-
   return (
     <div className="flex flex-col gap-4">
       {plan.notes && (
@@ -49,33 +39,18 @@ export function PlanView({ plan }: { plan: TrainingPlan }) {
             {!day.restDay && day.exercises.length > 0 && (
               <ol className="mt-4 flex flex-col gap-3">
                 {day.exercises.map((exercise) => (
-                  <ExerciseView
-                    key={exercise.id}
-                    exercise={exercise}
-                    onManageVideos={() => setVideosFor(exercise.id)}
-                  />
+                  <ExerciseView key={exercise.id} exercise={exercise} />
                 ))}
               </ol>
             )}
           </li>
         ))}
       </ul>
-
-      <ExerciseVideosSheet
-        exerciseId={videosFor}
-        onOpenChange={(open) => !open && setVideosFor(null)}
-      />
     </div>
   )
 }
 
-function ExerciseView({
-  exercise,
-  onManageVideos,
-}: {
-  exercise: PlanExercise
-  onManageVideos: () => void
-}) {
+function ExerciseView({ exercise }: { exercise: PlanExercise }) {
   const specs = buildSpecs(exercise)
 
   return (
@@ -115,19 +90,6 @@ function ExerciseView({
           {exercise.trainerNotes}
         </p>
       )}
-
-      <div className="mt-2 flex items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={onManageVideos}>
-          <Film className="size-4" />
-          {exercise.mediaUrl ? "Ver y gestionar videos" : "Agregar video"}
-        </Button>
-        {exercise.mediaUrl && (
-          <Badge variant="secondary" className="gap-1">
-            <Video className="size-3" />
-            Con video
-          </Badge>
-        )}
-      </div>
     </li>
   )
 }

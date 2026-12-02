@@ -64,7 +64,6 @@ export function toPlanExercise(dto: ExerciseResponseDTO): PlanExercise {
     weightUnit: dto.weightUnit,
     restSeconds: dto.restSeconds,
     durationSeconds: dto.durationSeconds,
-    mediaUrl: dto.mediaUrl,
     trainerNotes: dto.trainerNotes,
     catalogExerciseId: dto.catalogExerciseId,
     // Present only when the exercise is linked to a catalogue entry.
@@ -134,7 +133,6 @@ function toEditorExercise(exercise: PlanExercise): EditorExercise {
     loadPerSide: exercise.loadPerSide,
     restSeconds: exercise.restSeconds === null ? "" : String(exercise.restSeconds),
     trainerNotes: exercise.trainerNotes ?? "",
-    mediaUrl: exercise.mediaUrl,
   }
 }
 
@@ -185,7 +183,6 @@ function toExerciseRequest(exercise: EditorExercise, index: number): ExerciseReq
       weightUnit: null,
       restSeconds: toNumberOrNull(exercise.restSeconds),
       durationSeconds: firstSet ? parseDuration(firstSet.duration) : null,
-      mediaUrl: exercise.mediaUrl,
       trainerNotes: emptyToNull(exercise.trainerNotes),
       loadPerSide: false,
       plannedSets: exercise.sets.map((set, setIndex) => ({
@@ -217,8 +214,6 @@ function toExerciseRequest(exercise: EditorExercise, index: number): ExerciseReq
     // Time is only planned on `DURATION` exercises; the editor has no duration
     // field for reps and load.
     durationSeconds: null,
-    // Round-tripped untouched so an edit never unlinks a video.
-    mediaUrl: exercise.mediaUrl,
     trainerNotes: emptyToNull(exercise.trainerNotes),
     // Always sent: null would make the backend re-derive it from the catalogue
     // and silently undo the trainer's choice.

@@ -9,9 +9,9 @@ import { useEntitlements } from "../hooks/use-membership"
  * The plan the trainer is on ("Gratis", "Pro"), as a chip for the "Mi plan"
  * links in the shell.
  *
- * Unlike `PremiumBadge` it shows the free plan too: the point is to make the
- * plan page findable, and "Gratis" next to the link is what tells a free
- * trainer there is something above it. Nothing while loading or on error, so
+ * It shows the free plan too: the point is to make the plan page findable,
+ * and "Gratis" next to the link is what tells a free trainer there is
+ * something above it. Nothing while loading or on error, so
  * a failing endpoint never paints a wrong plan.
  */
 export function CurrentPlanChip({ className }: { className?: string }) {
