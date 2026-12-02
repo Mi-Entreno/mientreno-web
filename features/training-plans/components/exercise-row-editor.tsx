@@ -296,9 +296,18 @@ export function ExerciseRowEditor({
           )}
         </div>
 
+        {/* Grilla y no flex: con flex, el `w-full` de Reps (base 100%) se comía
+            todo el ancho y el wrapper del "c/u" (base 0) quedaba en 0px, con el
+            input de Peso dibujado afuera de la card. */}
         {exercise.sets.map((set, index) => (
-          <div key={set.key} className="flex items-center gap-2">
-            <span className="w-16 shrink-0 text-body-sm text-muted-foreground">Serie {index + 1}</span>
+          <div
+            key={set.key}
+            className={cn(
+              "grid items-center gap-2",
+              byDuration ? "grid-cols-[4rem_minmax(0,1fr)]" : "grid-cols-[4rem_minmax(0,1fr)_minmax(0,1fr)]",
+            )}
+          >
+            <span className="text-body-sm text-muted-foreground">Serie {index + 1}</span>
             {byDuration ? (
               <Input
                 aria-label={`Duración de la serie ${index + 1} (minutos o m:ss)`}
@@ -332,7 +341,7 @@ export function ExerciseRowEditor({
                     })
                   }
                 />
-                <div className="relative min-w-0 flex-1">
+                <div className="relative min-w-0">
                   <Input
                     aria-label={`Peso de la serie ${index + 1}${exercise.loadPerSide ? " (por mancuerna)" : ""}`}
                     inputMode="decimal"
