@@ -4,8 +4,8 @@
  * With `storage.provider=local` (the backend default) `LocalFileStorageService`
  * stores absolute URLs of the form `${baseUrl}/api/files/${key}`, and
  * `/api/files/**` sits behind `anyRequest().authenticated()`. A plain
- * `<img src>` or `<video src>` never sends an `Authorization` header, so every
- * avatar, progress photo and exercise video would 401.
+ * `<img src>` never sends an `Authorization` header, so every avatar and
+ * progress photo would 401.
  *
  * `/api/media/[...path]` is our authenticated streaming proxy. Mappers run
  * every URL-bearing field through `toMediaUrl` so no component has to know any

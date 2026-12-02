@@ -124,12 +124,6 @@ export const qk = {
     history: (subscriptionId: number) => ["nutrition-plans", "history", subscriptionId] as const,
   },
 
-  exercises: {
-    all: ["exercises"] as const,
-    detail: (exerciseId: number) => ["exercises", "detail", exerciseId] as const,
-    videos: (exerciseId: number) => ["exercises", "videos", exerciseId] as const,
-  },
-
   catalogExercises: {
     all: ["catalog-exercises"] as const,
     search: (params: Record<string, unknown>) => ["catalog-exercises", "search", params] as const,

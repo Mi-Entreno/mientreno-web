@@ -44,7 +44,6 @@ export interface ExerciseResponseDTO {
   weightUnit: WeightUnit | null
   restSeconds: number | null
   durationSeconds: number | null
-  mediaUrl: string | null
   trainerNotes: string | null
   /** Only set when the exercise was linked to the catalogue. */
   catalogExerciseId: number | null
@@ -118,7 +117,6 @@ export interface ExerciseRequestDTO {
   weightUnit: WeightUnit | null
   restSeconds: number | null
   durationSeconds: number | null
-  mediaUrl: string | null
   trainerNotes: string | null
   /** Per-set targets; wins over the flat fields when present. */
   plannedSets: PlannedSetRequestDTO[] | null
