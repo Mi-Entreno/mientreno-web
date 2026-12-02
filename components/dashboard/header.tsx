@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useLogout } from "@/features/auth/hooks/use-auth-actions"
 import { CurrentPlanChip } from "@/features/membership/components/current-plan-chip"
-import { PremiumBadge } from "@/features/membership/components/premium-badge"
 import { NotificationBell } from "@/features/notifications/components/notification-bell"
 import { useTrainerProfile } from "@/features/trainer-profile/hooks/use-trainer-profile"
 
@@ -86,7 +85,6 @@ export function DashboardHeader({ initialName }: { initialName?: string | null }
               <>
                 <UserAvatar name={name} src={profile?.avatarUrl} className="size-8" />
                 <span className="hidden text-body font-medium sm:inline">{name}</span>
-                <PremiumBadge className="hidden sm:inline-flex" />
               </>
             )}
           </DropdownMenuTrigger>

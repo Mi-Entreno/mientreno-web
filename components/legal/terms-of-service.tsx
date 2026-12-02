@@ -128,7 +128,7 @@ export function TermsOfService() {
 
       <LegalSection title="Lo que publicás">
         <p>
-          Los planes, ejercicios, rutinas, textos, fotos, videos y demás
+          Los planes, ejercicios, rutinas, textos, fotos y demás
           contenidos que cargues en Mi Entreno siguen siendo tuyos o de
           quien tenga legítimamente sus derechos.
         </p>

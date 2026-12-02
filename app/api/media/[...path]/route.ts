@@ -6,7 +6,7 @@ import { proxyToUpstream } from "@/server/upstream"
  * Authenticated media proxy for `/api/files/**`.
  *
  * With `storage.provider=local` — the backend default — uploaded avatars,
- * progress photos and exercise videos are served by `FileController`, which
+ * progress photos and other uploads are served by `FileController`, which
  * sits behind `anyRequest().authenticated()`. A browser loading
  * `<img src="http://backend/api/files/...">` sends no `Authorization` header,
  * so every one of those requests 401s.
@@ -15,8 +15,8 @@ import { proxyToUpstream } from "@/server/upstream"
  * rewrite backend URLs to `/api/media/*` via `core/http/media.ts`, so
  * components stay unaware of any of this.
  *
- * Only GET and HEAD: this is a read path. `Range` requests are forwarded, which
- * is what lets exercise videos seek.
+ * Only GET and HEAD: this is a read path. `Range` requests are forwarded
+ * untouched.
  */
 async function handler(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params

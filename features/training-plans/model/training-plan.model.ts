@@ -23,7 +23,6 @@ export interface PlanExercise {
   weightUnit: WeightUnit | null
   restSeconds: number | null
   durationSeconds: number | null
-  mediaUrl: string | null
   trainerNotes: string | null
   catalogExerciseId: number | null
   muscleGroup: string | null
@@ -92,11 +91,6 @@ export interface EditorExercise {
   loadPerSide: boolean
   restSeconds: string
   trainerNotes: string
-  /**
-   * Preserved verbatim across edits. Phase 8 sets this from the video uploader;
-   * dropping it here would silently unlink a video on the next save.
-   */
-  mediaUrl: string | null
 }
 
 export interface EditorDay {
@@ -325,7 +319,6 @@ export function emptyExercise(): EditorExercise {
     loadPerSide: false,
     restSeconds: "",
     trainerNotes: "",
-    mediaUrl: null,
   }
 }
 
@@ -392,9 +385,7 @@ export function emptyPlan(): EditorPlan {
  *
  * The keys are React's identity for these rows, so reusing them would make the
  * copy and the original share focus and re-render as one. Everything else is
- * carried over verbatim, `mediaUrl` included: duplicating a row the trainer
- * already attached a video to and silently dropping the video is worse than
- * not offering the copy at all.
+ * carried over verbatim.
  */
 export function cloneExercise(exercise: EditorExercise): EditorExercise {
   return {

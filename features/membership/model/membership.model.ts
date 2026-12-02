@@ -33,10 +33,8 @@ export type MembershipPayment = MembershipPaymentDTO
 export const FEATURES = {
   maxActiveStudents: "TRAINER_MAX_ACTIVE_STUDENTS",
   marketplaceFee: "TRAINER_MARKETPLACE_FEE_PERCENT",
-  exerciseVideos: "TRAINER_EXERCISE_VIDEOS",
   planTemplates: "TRAINER_PLAN_TEMPLATES",
   adherenceDashboard: "TRAINER_ADHERENCE_DASHBOARD",
-  premiumBadge: "PREMIUM_BADGE",
 } as const
 
 export const STATUS_LABELS: Record<MembershipStatus, string> = {
