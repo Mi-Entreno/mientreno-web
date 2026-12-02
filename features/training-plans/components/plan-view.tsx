@@ -6,7 +6,7 @@ import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ExerciseVideosSheet } from "@/features/exercises/components/exercise-videos-sheet"
-import { formatDuration, type PlanExercise, type TrainingPlan } from "../model/training-plan.model"
+import { dayHeading, formatDuration, type PlanExercise, type TrainingPlan } from "../model/training-plan.model"
 
 /**
  * Read-only rendering of a plan version.
@@ -29,8 +29,9 @@ export function PlanView({ plan }: { plan: TrainingPlan }) {
         {plan.days.map((day) => (
           <li key={day.id} className="rounded-2xl border border-border bg-card p-5">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="font-heading text-body-lg font-semibold tracking-tight">
-                {day.label || `Día ${day.dayNumber}`}
+              <h3 className="min-w-0 font-heading text-body-lg font-semibold tracking-tight wrap-break-word">
+                {/* `dayNumber` is the weekday: 1 is Monday. */}
+                {dayHeading(day.dayNumber - 1, day.label)}
               </h3>
               {day.restDay ? (
                 <Badge variant="secondary" className="gap-1">
@@ -80,22 +81,26 @@ function ExerciseView({
   return (
     <li className="rounded-xl border border-border bg-background p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="font-medium">
+        <p className="min-w-0 font-medium wrap-break-word">
           <span className="mr-2 font-mono text-caption text-muted-foreground">
             {exercise.order}
           </span>
           {exercise.name}
         </p>
 
-        <ul className="flex flex-wrap gap-1.5">
+        <ul className="flex min-w-0 max-w-full flex-wrap gap-1.5 [&>li]:min-w-0 [&>li]:max-w-full">
           {exercise.muscleGroup && (
             <li>
-              <Badge variant="secondary">{exercise.muscleGroup}</Badge>
+              <Badge variant="secondary" className="max-w-full" title={exercise.muscleGroup}>
+                <span className="min-w-0 truncate">{exercise.muscleGroup}</span>
+              </Badge>
             </li>
           )}
           {exercise.equipment && (
             <li>
-              <Badge variant="outline">{exercise.equipment}</Badge>
+              <Badge variant="outline" className="max-w-full" title={exercise.equipment}>
+                <span className="min-w-0 truncate">{exercise.equipment}</span>
+              </Badge>
             </li>
           )}
         </ul>
@@ -144,11 +149,14 @@ function describeReps(exercise: PlanExercise): string | null {
   return reps.every((value) => value === reps[0]) ? `${sets.length} × ${reps[0]}` : reps.join("/")
 }
 
-/** Single load when the sets agree, a range when they do not. */
+/**
+ * Single load when the sets agree, a range when they do not. "c/u" when the
+ * load is per dumbbell, the same marker the student app shows.
+ */
 function describeWeight(exercise: PlanExercise): string | null {
   if (exercise.weightUnit === "BODYWEIGHT") return "Peso corporal"
 
-  const suffix = exercise.weightUnit === "LB" ? " lb" : " kg"
+  const suffix = `${exercise.weightUnit === "LB" ? " lb" : " kg"}${exercise.loadPerSide ? " c/u" : ""}`
   const weights = exercise.plannedSets
     .map((set) => set.weightValue)
     .filter((value): value is number => value !== null)
@@ -192,7 +200,8 @@ function buildSpecs(exercise: PlanExercise): string[] {
   const weight = describeWeight(exercise)
   if (weight) specs.push(weight)
 
-  if (exercise.durationSeconds !== null) specs.push(`${exercise.durationSeconds}s`)
+  // No duration here: time is only planned on `DURATION` exercises, and a
+  // stray value on an old reps-and-load row meant nothing to anyone.
   if (exercise.restSeconds !== null) specs.push(`descanso ${exercise.restSeconds}s`)
 
   return specs

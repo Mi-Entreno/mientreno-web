@@ -75,20 +75,25 @@ export function PlanScreen() {
     <div className="flex flex-col gap-8">
       <CurrentPlanCard me={me.data} />
 
-      {offers.length > 0 && (
+      {/* Shown even when the backend sends only the free plan: hiding the whole
+          section left a free trainer with no trace of Pro anywhere. A paid plan
+          only arrives here once it is published from /admin/planes. */}
+      {(freePlan || offers.length > 0) && (
         <section className="flex flex-col gap-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="font-heading text-subtitle font-semibold tracking-tight">Planes</h2>
               <p className="mt-1 text-body text-muted-foreground">Precios en pesos argentinos, IVA incluido.</p>
             </div>
-            <OptionGroup
-              name="billing-period"
-              label="Período de facturación"
-              options={PERIOD_OPTIONS}
-              value={period}
-              onChange={setPeriod}
-            />
+            {offers.length > 0 && (
+              <OptionGroup
+                name="billing-period"
+                label="Período de facturación"
+                options={PERIOD_OPTIONS}
+                value={period}
+                onChange={setPeriod}
+              />
+            )}
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
@@ -96,12 +101,26 @@ export function PlanScreen() {
             {offers.map((plan) => (
               <PlanCard key={plan.id} plan={plan} period={period} me={me.data} />
             ))}
+            {offers.length === 0 && <ProComingSoonCard />}
           </div>
         </section>
       )}
 
       <PaymentsSection />
     </div>
+  )
+}
+
+/** Stand-in for Pro while no paid plan is published: says it exists, sells nothing. */
+function ProComingSoonCard() {
+  return (
+    <article className="flex flex-col gap-3 rounded-2xl border border-dashed border-border bg-card p-6">
+      <p className="font-heading text-subtitle font-semibold tracking-tight">Pro</p>
+      <p className="max-w-prose text-body text-muted-foreground text-pretty">
+        Alumnos ilimitados, videos de ejercicios, plantillas de planes y el tablero de adherencia. Muy pronto vas a
+        poder suscribirte desde acá.
+      </p>
+    </article>
   )
 }
 
@@ -128,7 +147,7 @@ function CurrentPlanCard({ me }: { me: MyMembership }) {
       </div>
 
       <p className="max-w-prose text-body text-muted-foreground text-pretty">
-        {membership ? describeMembership(membership) : "Estás en el plan gratuito. Podés pasarte a Pro cuando quieras."}
+        {membership ? describeMembership(membership) : "Estás en el plan gratuito."}
       </p>
 
       <div className="flex flex-wrap gap-2">

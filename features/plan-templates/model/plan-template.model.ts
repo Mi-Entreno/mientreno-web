@@ -1,6 +1,8 @@
 import {
   countExercises,
+  defaultLoadPerSide,
   nextKey,
+  normalizeWeek,
   type EditorDay,
   type EditorExercise,
   type EditorPlan,
@@ -53,8 +55,8 @@ export function toTemplateContent(plan: EditorPlan): TemplateContent {
         trackingMode: exercise.trackingMode,
         sets: exercise.sets.map((set) => ({ reps: set.reps, weightValue: set.weightValue, duration: set.duration })),
         weightUnit: exercise.weightUnit,
+        loadPerSide: exercise.loadPerSide,
         restSeconds: exercise.restSeconds,
-        durationSeconds: exercise.durationSeconds,
         trainerNotes: exercise.trainerNotes,
         mediaUrl: exercise.mediaUrl,
       })),
@@ -76,7 +78,8 @@ export function fromTemplateContent(content: unknown): EditorPlan | null {
   return {
     title: str(raw.title),
     notes: str(raw.notes),
-    days: raw.days.map((day) => ({
+    // Templates saved before the fixed week may have fewer than seven days.
+    days: normalizeWeek(raw.days.map((day) => ({
       key: nextKey("day"),
       label: str(day?.label),
       restDay: Boolean(day?.restDay),
@@ -94,12 +97,16 @@ export function fromTemplateContent(content: unknown): EditorPlan | null {
           duration: str(set?.duration),
         })),
         weightUnit: WEIGHT_UNIT_VALUES.has(exercise?.weightUnit as string) ? (exercise!.weightUnit as EditorExercise["weightUnit"]) : "",
+        // Templates from before the flag existed: same default as the catalogue.
+        loadPerSide:
+          typeof exercise?.loadPerSide === "boolean"
+            ? exercise.loadPerSide
+            : defaultLoadPerSide(typeof exercise?.equipment === "string" ? exercise.equipment : null),
         restSeconds: str(exercise?.restSeconds),
-        durationSeconds: str(exercise?.durationSeconds),
         trainerNotes: str(exercise?.trainerNotes),
         mediaUrl: typeof exercise?.mediaUrl === "string" ? exercise.mediaUrl : null,
       })),
-    })),
+    }))),
   }
 }
 

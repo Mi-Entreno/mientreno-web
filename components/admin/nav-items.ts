@@ -1,9 +1,11 @@
 import { BarChart3, Coins, CreditCard, Receipt, ShieldCheck, Store } from "lucide-react"
 
 import type { NavItem } from "@/components/dashboard/nav-items"
+import { isBrandsEnabled } from "@/core/config/features"
 
 /**
- * Navegación de administración. El padrón de comercios sigue siendo la home.
+ * Navegación de administración. Con los comercios prendidos su padrón es la
+ * home; apagados (`isBrandsEnabled`), la home es Verificaciones.
  *
  * Había tres: una cola de moderación de productos, el alta de desafíos de la
  * plataforma y el padrón de comercios. Las dos primeras desaparecieron con el
@@ -20,7 +22,7 @@ import type { NavItem } from "@/components/dashboard/nav-items"
  * Verificaciones es la cola de identidad de entrenadores (DNI + selfie): la
  * plataforma decide quién lleva la insignia «Verificado».
  */
-export const adminNavItems: NavItem[] = [
+const allAdminNavItems: NavItem[] = [
   { label: "Comercios", href: "/admin/comercios", icon: Store },
   { label: "Verificaciones", href: "/admin/verificaciones", icon: ShieldCheck },
   { label: "Planes", href: "/admin/planes", icon: CreditCard },
@@ -28,3 +30,8 @@ export const adminNavItems: NavItem[] = [
   { label: "Métricas", href: "/admin/metricas", icon: BarChart3 },
   { label: "Economía", href: "/admin/economia", icon: Coins },
 ]
+
+/** "Comercios" only while merchants are switched on (`isBrandsEnabled`). */
+export const adminNavItems: NavItem[] = allAdminNavItems.filter(
+  (item) => item.href !== "/admin/comercios" || isBrandsEnabled(),
+)

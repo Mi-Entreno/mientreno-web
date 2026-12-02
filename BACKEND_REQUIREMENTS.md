@@ -670,19 +670,20 @@ public class Payment {
 
 ### 5.6 · El caso que hay que prevenir
 
-**Un plan de pago cuyo entrenador no tiene Mercado Pago vinculado.** El alumno acepta, la
-suscripción nace `PENDING_PAYMENT`, y no hay nada que pagar: queda atrapado sin que nadie se
-entere.
+**Un plan de pago cuyo entrenador no puede cobrar de ninguna forma:** ni Mercado Pago vinculado
+ni datos bancarios con «Aceptar transferencias» activado. El alumno aceptaría, la suscripción
+nacería `PENDING_PAYMENT` y no habría cómo pagar.
 
-El frontend avisa por dos sitios —banner en «Planes» y aviso en el paso final del asistente—,
-pero **son avisos, no una garantía**. El backend debería cerrarlo:
+Con transferencias alcanza: Mercado Pago **no** es obligatorio. El frontend avisa en «Planes»,
+en el paso final del asistente y en Ajustes, pero **son avisos, no una garantía**. El backend lo
+cierra (`PlanInvitationService`):
 
-1. `POST /api/plan-invitations` responde `409` si `plan.price > 0` y el entrenador no tiene una
-   cuenta `CONNECTED`. Mensaje: «Vincula tu cuenta de Mercado Pago para poder ofrecer planes de
-   pago».
-2. Si la vinculación se rompe *después* de enviar la invitación, `accept` responde `409` con un
-   mensaje dirigido al alumno, y la invitación **sigue `PENDING`** — no se consume por un
-   problema que no es suyo.
+1. `POST /api/plan-invitations` responde `409` si `plan.price > 0` y el entrenador no tiene ni
+   una cuenta `CONNECTED` ni transferencias aceptadas.
+2. Si dejó de poder cobrar *después* de enviar la invitación, `accept` responde `409` con un
+   mensaje dirigido al alumno, y la invitación **sigue `PENDING`**.
+3. Si acepta transferencias pero no tiene Mercado Pago, `accept` no crea preferencia:
+   `checkoutUrl` vuelve `null` y el alumno paga por transferencia desde la app.
 
 ---
 

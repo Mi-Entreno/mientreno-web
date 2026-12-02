@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronDown, ChevronUp, Copy, Moon, Plus, Trash2 } from "lucide-react"
+import { Moon, Plus, Trash2 } from "lucide-react"
 import { useState } from "react"
 
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog"
@@ -11,10 +11,13 @@ import { Switch } from "@/components/ui/switch"
 import { ExercisePicker, type PickedExercise } from "@/features/catalog-exercises/components/exercise-picker"
 import {
   DAY_LABEL_MAX_LENGTH,
+  WEEK_DAYS,
   cloneExercise,
+  defaultLoadPerSide,
   defaultTrackingMode,
   emptyExercise,
   nextKey,
+  weekdayName,
   type EditorDay,
   type EditorExercise,
 } from "../model/training-plan.model"
@@ -23,26 +26,27 @@ import { ExerciseRowEditor } from "./exercise-row-editor"
 interface TrainingDayEditorProps {
   day: EditorDay
   index: number
-  total: number
   disabled?: boolean
   /** Validation messages keyed by `EditorExercise.key`. */
   exerciseErrors?: Record<string, string>
   onChange: (patch: Partial<EditorDay>) => void
   onRemove: () => void
-  onDuplicate: () => void
-  onMove: (direction: -1 | 1) => void
 }
 
+/**
+ * One day of the week.
+ *
+ * The week is fixed (`WEEK_DAYS`): days are not added, moved or duplicated, so
+ * the weekday is just the position. Only a day past Sunday —a plan from before
+ * the fixed week— can be removed, so nothing it holds is lost without asking.
+ */
 export function TrainingDayEditor({
   day,
   index,
-  total,
   disabled,
   exerciseErrors,
   onChange,
   onRemove,
-  onDuplicate,
-  onMove,
 }: TrainingDayEditorProps) {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [confirmingRemove, setConfirmingRemove] = useState(false)
@@ -85,8 +89,11 @@ export function TrainingDayEditor({
       equipment: picked.equipment,
       // Cardio del catálogo arranca por tiempo; el entrenador lo puede cambiar.
       trackingMode: defaultTrackingMode(picked.muscleGroup),
+      loadPerSide: defaultLoadPerSide(picked.equipment),
     }
-    onChange({ exercises: [...day.exercises, exercise] })
+    // Every day starts as rest: adding the first exercise is what makes it a
+    // training day, so the trainer never has to flip the switch by hand.
+    onChange({ exercises: [...day.exercises, exercise], restDay: false })
   }
 
   /*
@@ -107,11 +114,16 @@ export function TrainingDayEditor({
     onRemove()
   }
 
+  const extraDay = index >= WEEK_DAYS.length
+  const weekday = weekdayName(index)
+
   return (
     <li className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <Label htmlFor={`${day.key}-label`}>Día {index + 1}</Label>
+          <Label htmlFor={`${day.key}-label`} className="font-heading text-subtitle font-semibold tracking-tight">
+            {weekday}
+          </Label>
           <Input
             id={`${day.key}-label`}
             value={day.label}
@@ -119,12 +131,13 @@ export function TrainingDayEditor({
             // `TrainingDay.label` es `length = 100`: pasarse no da un 400 sino
             // un 409 "Conflicto con un registro existente".
             maxLength={DAY_LABEL_MAX_LENGTH}
-            placeholder="Torso · Empuje"
+            aria-label={`Título del ${weekday.toLowerCase()} (opcional)`}
+            placeholder="Título (opcional): Pecho, Espalda…"
             onChange={(event) => onChange({ label: event.target.value })}
           />
         </div>
 
-        <div className="flex items-center gap-2 sm:pt-7">
+        <div className="flex flex-wrap items-center gap-2 sm:pt-7">
           <div className="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
             <Moon className="size-4 text-muted-foreground" />
             <Label htmlFor={`${day.key}-rest`} className="cursor-pointer">
@@ -138,59 +151,42 @@ export function TrainingDayEditor({
             />
           </div>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={disabled || index === 0}
-            aria-label="Subir día"
-            onClick={() => onMove(-1)}
-          >
-            <ChevronUp className="size-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={disabled || index === total - 1}
-            aria-label="Bajar día"
-            onClick={() => onMove(1)}
-          >
-            <ChevronDown className="size-4" />
-          </Button>
-          {/* Armar la semana 2 retipeando la semana 1 era el gasto de tiempo
-              más grande del editor. */}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={disabled}
-            aria-label={`Duplicar día ${index + 1}`}
-            title="Duplicar día"
-            onClick={onDuplicate}
-          >
-            <Copy className="size-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={disabled || total === 1}
-            aria-label="Quitar día"
-            className="text-error-text focus-visible:text-error-text"
-            onClick={handleRemove}
-          >
-            <Trash2 className="size-4" />
-          </Button>
+          {extraDay && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={disabled}
+              aria-label={`Quitar ${weekday}`}
+              className="text-error-text focus-visible:text-error-text"
+              onClick={handleRemove}
+            >
+              <Trash2 className="size-4" />
+            </Button>
+          )}
         </div>
       </div>
 
       {day.restDay ? (
-        <p className="rounded-lg border border-dashed border-border p-4 text-body text-muted-foreground text-pretty">
-          {/* `buildDays` skips exercises when `restDay` is true, so anything
-              added here would be discarded server-side. */}
-          Día de descanso. No se guardan ejercicios aunque los agregues.
-        </p>
+        <div className="flex flex-col gap-3">
+          <p className="rounded-lg border border-dashed border-border p-4 text-body text-muted-foreground text-pretty">
+            {/* `buildDays` skips exercises when `restDay` is true, so the ones
+                kept here while the switch is on are not saved. */}
+            {day.exercises.length > 0
+              ? "Día de descanso. Los ejercicios de este día no se guardan mientras esté marcado como descanso."
+              : "Día de descanso. Agregá un ejercicio para convertirlo en día de entrenamiento."}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            className="self-start"
+            onClick={() => setPickerOpen(true)}
+          >
+            <Plus className="size-4" />
+            Agregar ejercicio
+          </Button>
+        </div>
       ) : (
         <>
           {day.exercises.length === 0 ? (
@@ -234,7 +230,7 @@ export function TrainingDayEditor({
       <ConfirmDialog
         open={confirmingRemove}
         onOpenChange={setConfirmingRemove}
-        title={`¿Quitar el día ${index + 1}?`}
+        title={`¿Quitar el ${weekday.toLowerCase()}?`}
         description={`Se van con él ${day.exercises.length} ${
           day.exercises.length === 1 ? "ejercicio" : "ejercicios"
         } con sus series, cargas y notas. No se puede deshacer.`}

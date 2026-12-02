@@ -18,8 +18,7 @@ import {
 } from "@/components/ui/sheet"
 import { Textarea } from "@/components/ui/textarea"
 import { useDebouncedValue } from "@/core/hooks/use-debounced-value"
-import { useMercadoPagoConnection } from "@/features/payments/hooks/use-mercado-pago"
-import { isOperational } from "@/features/payments/model/mercado-pago.model"
+import { usePaymentReadiness } from "@/features/bank-transfers/hooks/use-payment-readiness"
 import { StudentSearchPanel } from "@/features/student-search/components/student-search-panel"
 import type { StudentCandidate } from "@/features/student-search/model/student-search.model"
 import { billingSuffix, type SubscriptionPlan } from "@/features/subscription-plans/model/subscription-plan.model"
@@ -271,13 +270,13 @@ function ReviewStep({
   onEditStudent: () => void
   onEditPlan: () => void
 }) {
-  const connection = useMercadoPagoConnection()
+  const payments = usePaymentReadiness()
 
   // A paid plan the trainer cannot charge for is worth saying *before* the
-  // invitation goes out: the student would accept and then find no way to pay.
+  // invitation goes out: the backend refuses it (409) until there is Mercado
+  // Pago or bank details for transfers. Either one is enough.
   const needsPayments = plan.price > 0
-  const paymentsReady = isOperational(connection.data)
-  const warnAboutPayments = needsPayments && connection.isSuccess && !paymentsReady
+  const warnAboutPayments = needsPayments && payments.isKnown && !payments.ready
 
   return (
     <div className="flex flex-col gap-5">
@@ -300,10 +299,10 @@ function ReviewStep({
         <p className="flex items-start gap-2 rounded-lg border border-warning bg-warning-surface p-3 text-body text-warning-text">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <span className="text-pretty">
-            Todavía no vinculaste tu cuenta de Mercado Pago, así que el alumno no podrá pagar este
-            plan al aceptarlo.{" "}
+            Para cobrar este plan tenés que vincular Mercado Pago o completar tus datos bancarios
+            para recibir transferencias.{" "}
             <Link href="/dashboard/payments" className="font-medium underline underline-offset-4">
-              Vincular ahora
+              Configurar cobros
             </Link>
           </span>
         </p>

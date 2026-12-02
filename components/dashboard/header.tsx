@@ -1,6 +1,6 @@
 "use client"
 
-import { LogOut, Settings, User } from "lucide-react"
+import { Gem, LogOut, Settings, User } from "lucide-react"
 import { usePathname, useRouter } from "next/navigation"
 import { UserAvatar } from "@/components/shared/user-avatar"
 import { Button } from "@/components/ui/button"
@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useLogout } from "@/features/auth/hooks/use-auth-actions"
+import { CurrentPlanChip } from "@/features/membership/components/current-plan-chip"
 import { PremiumBadge } from "@/features/membership/components/premium-badge"
 import { NotificationBell } from "@/features/notifications/components/notification-bell"
 import { useTrainerProfile } from "@/features/trainer-profile/hooks/use-trainer-profile"
@@ -89,7 +90,7 @@ export function DashboardHeader({ initialName }: { initialName?: string | null }
               </>
             )}
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel>Mi cuenta</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => router.push("/dashboard/profile")}>
@@ -98,6 +99,13 @@ export function DashboardHeader({ initialName }: { initialName?: string | null }
             </DropdownMenuItem>
             {/* Invitations are reached from "Mis alumnos" and cobros from
                 Ajustes, so neither is repeated here. */}
+            {/* Same entry as the sidebar footer's "Mi plan": the plan with Mi
+                Entreno (Gratis / Pro), not the plans sold to students. */}
+            <DropdownMenuItem onClick={() => router.push("/dashboard/plan")}>
+              <Gem className="size-4" />
+              Mi plan
+              <CurrentPlanChip className="ml-auto" />
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => router.push("/dashboard/settings")}>
               <Settings className="size-4" />
               Ajustes

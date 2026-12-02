@@ -1,7 +1,8 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Landmark, Trash2 } from "lucide-react"
+import { Info, Landmark, Trash2 } from "lucide-react"
+import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
@@ -124,6 +125,26 @@ export function BankInfoForm() {
             directo en tu cuenta y vos confirmás cada pago desde acá.
           </p>
         </div>
+      </div>
+
+      {/* Always visible, not only while the form is empty: it is also the
+          reminder of who answers for the data, which the terms spell out in
+          "Pagos y suscripciones". */}
+      <div className="flex items-start gap-2 rounded-lg border border-warning bg-warning-surface p-3 text-body text-warning-text">
+        <Info className="mt-0.5 size-4 shrink-0" />
+        <p className="text-pretty">
+          Para recibir pagos por transferencia tenés que completar tus datos bancarios y tener
+          activado “Aceptar transferencias”. Revisalos bien: los pagos van directo de tu alumno a tu
+          cuenta y Mi Entreno no interviene ni se responsabiliza por transferencias a datos
+          incorrectos.{" "}
+          <Link
+            href="/documentos/terminos"
+            target="_blank"
+            className="font-medium underline underline-offset-4"
+          >
+            Ver términos
+          </Link>
+        </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

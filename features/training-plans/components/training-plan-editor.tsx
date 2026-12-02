@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertTriangle, Plus, Save, Upload } from "lucide-react"
+import { AlertTriangle, Save, Upload } from "lucide-react"
 import { useMemo, useState } from "react"
 
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog"
@@ -13,9 +13,7 @@ import { useUnsavedChanges } from "@/core/hooks/use-unsaved-changes"
 import { ApiError, unclaimedFieldErrors } from "@/core/http/errors"
 import {
   PLAN_TITLE_MAX_LENGTH,
-  cloneDay,
   countExercises,
-  emptyDay,
   exerciseIssue,
   type EditorDay,
   type EditorPlan,
@@ -58,7 +56,7 @@ const CLAIMED_FIELDS = ["title", "notes", "days", "exercises"] as const
  * There is no autosave and no server-side draft: a whole routine sits in React
  * state until one of those two buttons is pressed. So every exit is guarded —
  * `useUnsavedChanges` for the ones the browser owns (reload, closed tab) and a
- * confirmation for the ones this form owns (Cancelar, removing a day that has
+ * confirmation for the ones this form owns (Cancelar, removing an extra day that has
  * exercises in it).
  */
 export function TrainingPlanEditor({
@@ -95,6 +93,7 @@ export function TrainingPlanEditor({
   useUnsavedChanges(isDirty && !isPending)
 
   const totalExercises = countExercises(value)
+  const trainingDays = value.days.filter((day) => !day.restDay).length
   const emptyTrainingDays = value.days.filter(
     (day) => !day.restDay && day.exercises.length === 0,
   ).length
@@ -104,22 +103,6 @@ export function TrainingPlanEditor({
       ...value,
       days: value.days.map((day, i) => (i === index ? { ...day, ...patch } : day)),
     })
-  }
-
-  function moveDay(index: number, direction: -1 | 1) {
-    const target = index + direction
-    if (target < 0 || target >= value.days.length) return
-
-    const days = [...value.days]
-    ;[days[index], days[target]] = [days[target], days[index]]
-    onChange({ ...value, days })
-  }
-
-  /** Inserted right after the original, which is where the trainer is looking. */
-  function duplicateDay(index: number) {
-    const days = [...value.days]
-    days.splice(index + 1, 0, cloneDay(value.days[index]))
-    onChange({ ...value, days })
   }
 
   function validate(): boolean {
@@ -134,7 +117,7 @@ export function TrainingPlanEditor({
       found.title = `El título no puede pasar de ${PLAN_TITLE_MAX_LENGTH} caracteres`
     }
 
-    if (value.days.length === 0) found.days = "El plan necesita al menos un día"
+    if (trainingDays === 0) found.days = "Agregá ejercicios en al menos un día de la semana"
 
     // `exerciseIssue` espeja lo que rechaza el backend. Anclado a la fila para
     // que el entrenador no tenga que adivinar cuál de treinta ejercicios es.
@@ -211,22 +194,12 @@ export function TrainingPlanEditor({
       </div>
 
       <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-body text-muted-foreground">
-            {value.days.length} {value.days.length === 1 ? "día" : "días"} · {totalExercises}{" "}
-            {totalExercises === 1 ? "ejercicio" : "ejercicios"}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isPending}
-            onClick={() => onChange({ ...value, days: [...value.days, emptyDay(value.days.length)] })}
-          >
-            <Plus className="size-4" />
-            Agregar día
-          </Button>
-        </div>
+        {/* The week is fixed at seven days (`WEEK_DAYS`), so there is no
+            "Agregar día": every day exists and starts as rest. */}
+        <p className="text-body text-muted-foreground">
+          {trainingDays} {trainingDays === 1 ? "día" : "días"} de entrenamiento · {totalExercises}{" "}
+          {totalExercises === 1 ? "ejercicio" : "ejercicios"}
+        </p>
 
         {allErrors.days && <p className="text-body text-error-text">{allErrors.days}</p>}
         {allErrors.exercises && <p className="text-body text-error-text">{allErrors.exercises}</p>}
@@ -247,15 +220,12 @@ export function TrainingPlanEditor({
               key={day.key}
               day={day}
               index={index}
-              total={value.days.length}
               disabled={isPending}
               exerciseErrors={exerciseErrors}
               onChange={(patch) => patchDay(index, patch)}
               onRemove={() =>
                 onChange({ ...value, days: value.days.filter((_, i) => i !== index) })
               }
-              onDuplicate={() => duplicateDay(index)}
-              onMove={(direction) => moveDay(index, direction)}
             />
           ))}
         </ul>

@@ -96,7 +96,7 @@ export interface LoginCopy {
 export const NEUTRAL_LOGIN: LoginCopy = {
   brand: NEUTRAL_BRAND,
   title: "Iniciá sesión",
-  description: "Entrenadores y comercios entran por acá. Te llevamos a tu panel.",
+  description: "Ingresá con tu cuenta y te llevamos a tu panel.",
 }
 
 /** La copy del login para una audiencia, o la neutra cuando no hay ninguna. */
