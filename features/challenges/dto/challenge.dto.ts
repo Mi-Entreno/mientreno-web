@@ -100,7 +100,10 @@ export interface ChallengeParticipantDTO {
   redemptionCode: string | null
 }
 
-/** The student-facing shape, which the merchant only sees when validating a code. */
+/**
+ * Un canje visto por el comercio: los campos de la participación más el contacto
+ * que el alumno compartió al canjear (null en canjes anteriores a la V91).
+ */
 export interface RedemptionDTO {
   id: number
   challengeId: number
@@ -113,6 +116,8 @@ export interface RedemptionDTO {
   redemptionCode: string | null
   brandName: string | null
   reward: RewardDTO
+  studentFirstName?: string | null
+  studentEmail?: string | null
 }
 
 export interface SaveRequirementInput {

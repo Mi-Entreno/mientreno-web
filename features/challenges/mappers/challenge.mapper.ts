@@ -88,5 +88,7 @@ export function toRedemption(dto: RedemptionDTO): Redemption {
     deliveredAt: dto.deliveredAt,
     redemptionCode: dto.redemptionCode,
     rewardExpiresAt: dto.reward.expiresAt,
+    studentFirstName: dto.studentFirstName ?? null,
+    studentEmail: dto.studentEmail ?? null,
   }
 }

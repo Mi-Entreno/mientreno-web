@@ -176,6 +176,8 @@ describe("isPendingDelivery", () => {
       deliveredAt: null,
       redemptionCode: "K7M2P4QX",
       rewardExpiresAt: "2026-10-30T23:59:59Z",
+      studentFirstName: "Ana",
+      studentEmail: "ana@mail.com",
       ...overrides,
     }
   }

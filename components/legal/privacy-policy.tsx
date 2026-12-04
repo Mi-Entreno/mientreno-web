@@ -20,6 +20,10 @@ import { LegalContact, LegalSection } from "@/components/legal/legal-prose"
  *   Analytics, sin cookies.
  * - Proveedores: Railway (EE. UU.), Vercel, Cloudflare (DNS y proxy),
  *   Cloudinary, Resend, Expo, Mercado Pago, Nominatim (OpenStreetMap).
+ * - Comercios: ven el nombre de pila de quien acepta su desafío
+ *   (`ChallengeParticipantResponseDTO`) y, al canjear, el email y el nombre de
+ *   pila congelados en la participación (`BrandRedemptionResponseDTO`, V91).
+ *   La purga borra ese contacto y conserva el canje.
  *
  * Los corchetes son datos del responsable que todavía no existen. El aviso de
  * borrador de `LegalDocumentPage` se va recién cuando estén completos y el
@@ -150,7 +154,10 @@ export function PrivacyPolicy() {
           <li>Crear y administrar tu cuenta, autenticarte y recuperar el acceso.</li>
           <li>Que tu entrenador arme y ajuste tus planes, y que vos registres y veas tu progreso.</li>
           <li>La relación con tu entrenador: suscripciones, invitaciones, mensajes y reseñas.</li>
-          <li>Calcular el avance en desafíos, acreditar repes y gestionar canjes.</li>
+          <li>
+            Calcular el avance en desafíos, acreditar repes y gestionar canjes, incluido darle al
+            comercio tu email para que te contacte por tu recompensa.
+          </li>
           <li>Procesar pagos y cumplir obligaciones fiscales y contables.</li>
           <li>Enviarte códigos, avisos de la cuenta y, si los tenés activados, recordatorios.</li>
           <li>Mantener la seguridad, prevenir abusos y resolver errores.</li>
@@ -198,6 +205,13 @@ export function PrivacyPolicy() {
         <p>
           <strong>Como alumno</strong> ves el perfil público del entrenador y, si le pagás por
           transferencia, los datos bancarios que cargó para cobrar.
+        </p>
+        <p>
+          <strong>El comercio de un desafío</strong> ve tu nombre de pila si aceptás su desafío.
+          Cuando canjeás la recompensa, además recibe tu email, para que se contacte con vos por la
+          entrega. La app te lo avisa antes de que toques &quot;Canjear&quot; y, después del canje,
+          te muestra qué email se compartió. No ve tu apellido, tu teléfono, tus entrenamientos ni
+          ningún otro dato de tu cuenta. Si no querés compartir tu email, no canjees la recompensa.
         </p>
       </LegalSection>
 
@@ -247,6 +261,11 @@ export function PrivacyPolicy() {
         <ul>
           <li>Google y Apple, cuando ingresás con sus cuentas.</li>
           <li>Mercado Pago, cuando pagás o cuando un entrenador vincula su cuenta.</li>
+          <li>
+            El comercio de un desafío, cuando canjeás su recompensa: tu nombre de pila y tu email,
+            para contactarte por la entrega. Lo que haga con ellos después se rige por sus propias
+            políticas.
+          </li>
         </ul>
         <p>
           También podemos revelar datos cuando lo exija una ley o una autoridad competente, o para
@@ -307,8 +326,9 @@ export function PrivacyPolicy() {
           </li>
           <li>
             Conservamos, sin tu nombre ni tu contacto, los pagos y comprobantes por el plazo que fijan
-            las normas fiscales, los movimientos de repes y canjes, y el registro de tu aceptación de
-            los documentos legales.
+            las normas fiscales, los movimientos de repes y canjes (borramos el email y el nombre que
+            habías compartido con el comercio), y el registro de tu aceptación de los documentos
+            legales. Lo que un comercio ya recibió al canjear queda bajo su responsabilidad.
           </li>
           <li>
             Los datos borrados pueden seguir en copias de seguridad hasta que se reemplacen; no se usan
