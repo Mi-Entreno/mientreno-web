@@ -1,6 +1,7 @@
 "use client"
 
-import { Check, Gift } from "lucide-react"
+import { Check, Copy, Gift, Mail } from "lucide-react"
+import { toast } from "sonner"
 
 import { BarsLoader } from "@/components/ui/bars-loader"
 import { Button } from "@/components/ui/button"
@@ -49,6 +50,7 @@ export function RedemptionRow({
             Canjeado el {redemption.redeemedAt ? formatDate(redemption.redeemedAt) : "—"}
             {redemption.deliveredAt && ` · entregado el ${formatDate(redemption.deliveredAt)}`}
           </p>
+          <StudentContact firstName={redemption.studentFirstName} email={redemption.studentEmail} />
         </div>
 
         <div className="flex items-center gap-2">
@@ -77,5 +79,41 @@ export function RedemptionRow({
         </div>
       </div>
     </li>
+  )
+}
+
+/**
+ * El contacto que el alumno compartió al canjear: la app le avisa que su email
+ * le llega al comercio para que lo contacte. Los canjes anteriores no lo traen,
+ * y entonces no se muestra nada.
+ */
+function StudentContact({ firstName, email }: { firstName: string | null; email: string | null }) {
+  if (!email) return null
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(email!)
+      toast.success("Email copiado")
+    } catch {
+      toast.error("No pudimos copiar el email")
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption">
+      <Mail className="size-3.5 shrink-0 text-muted-foreground" />
+      {firstName && <span className="text-body-strong">{firstName}</span>}
+      <a href={`mailto:${email}`} className="break-all underline underline-offset-2">
+        {email}
+      </a>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label="Copiar email"
+        className="rounded-md p-1 text-muted-foreground hover:text-foreground"
+      >
+        <Copy className="size-3.5" />
+      </button>
+    </div>
   )
 }

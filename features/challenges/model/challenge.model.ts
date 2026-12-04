@@ -80,6 +80,9 @@ export interface Redemption {
   deliveredAt: string | null
   redemptionCode: string | null
   rewardExpiresAt: string
+  /** Contacto que el alumno compartió al canjear, para escribirle. Null en canjes viejos. */
+  studentFirstName: string | null
+  studentEmail: string | null
 }
 
 // ── Etiquetas ──────────────────────────────────────────────────────────────
