@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LegalContact, LegalSection } from "@/components/legal/legal-prose";
 
 /**
@@ -249,7 +250,13 @@ export function TermsOfService() {
           Cuando una recompensa sea ofrecida por un tercero, su disponibilidad,
           características, entrega, garantía y servicio posventa son
           responsabilidad de quien la ofrece. El canje se realiza siguiendo las
-          instrucciones que la aplicación indica para cada desafío.
+          instrucciones que la aplicación indica para cada desafío. Al canjear,
+          compartimos tu nombre de pila y tu email con quien ofrece la recompensa
+          para que se contacte con vos, como explica la{" "}
+          <Link href="/documentos/privacidad" className="font-medium text-foreground underline underline-offset-4">
+            política de privacidad
+          </Link>
+          .
         </p>
 
         <p>

@@ -86,6 +86,8 @@ const redemption = {
   redemptionCode: "K7M2P4QX",
   brandName: "Café del centro",
   reward,
+  studentFirstName: "Ana",
+  studentEmail: "ana@mail.com",
 }
 
 const profile = {
@@ -142,6 +144,26 @@ describe("ChallengesOverview", () => {
 
     expect(await screen.findByText("K7M2P4QX")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /entregar/i })).toBeInTheDocument()
+  })
+
+  it("muestra el contacto que el alumno compartió al canjear", async () => {
+    givenBackend({ challenges: [challenge()], redemptions: [redemption] })
+    renderOverview()
+
+    const email = await screen.findByRole("link", { name: "ana@mail.com" })
+    expect(email).toHaveAttribute("href", "mailto:ana@mail.com")
+    expect(screen.getByText("Ana")).toBeInTheDocument()
+  })
+
+  it("un canje anterior, sin contacto, no muestra el bloque", async () => {
+    givenBackend({
+      challenges: [challenge()],
+      redemptions: [{ ...redemption, studentFirstName: undefined, studentEmail: undefined }],
+    })
+    renderOverview()
+
+    expect(await screen.findByText("K7M2P4QX")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /copiar email/i })).not.toBeInTheDocument()
   })
 
   it("lista los desafíos frenados con el motivo, no sólo el estado", async () => {

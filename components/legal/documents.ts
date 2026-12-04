@@ -41,7 +41,7 @@ export const SUPPORT_EMAIL = "soporte@mientrenoapp.com"
  * revisar juntos. Cuando alguno cambie por separado, esto pasa a ser un campo
  * de `LegalDocument`.
  */
-export const LEGAL_UPDATED_AT = "1 de diciembre de 2026"
+export const LEGAL_UPDATED_AT = "3 de diciembre de 2026"
 
 /**
  * La misma fecha en ISO, que es la forma que viaja al backend.
@@ -56,7 +56,7 @@ export const LEGAL_UPDATED_AT = "1 de diciembre de 2026"
  * Al editar cualquiera de los tres documentos hay que mover las dos: la de
  * arriba es la que lee el usuario, ésta es la que queda en la auditoría.
  */
-export const LEGAL_DOCUMENTS_VERSION = "2026-12-01"
+export const LEGAL_DOCUMENTS_VERSION = "2026-12-03"
 
 export const LEGAL_DOCUMENTS: LegalDocument[] = [
   {
