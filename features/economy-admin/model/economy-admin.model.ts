@@ -292,7 +292,8 @@ export function monthsToAfford(cost: number, monthlyReps: number): number | null
 // ── Validation ─────────────────────────────────────────────────────────────
 
 /**
- * Same rules as `EconomyConfigLoader.validate` in the backend, so the save
+ * Same rules as `EconomyConfigLoader.validate` (plus `requireFixedWheelPrize`)
+ * in the backend, so the save
  * button can say what is wrong before the round trip. The backend stays the
  * authority: anything that slips through here comes back as a 400.
  */
@@ -340,6 +341,11 @@ export function validateEconomy(config: EconomyConfig): string[] {
     adSpin?.enabled === true
   const totalWeight = activePrizes(config.wheel.prizes).reduce((sum, p) => sum + p.weight, 0)
   if (wheelOn && totalWeight <= 0) errors.push("La ruleta está prendida pero ningún premio activo tiene peso.")
+  // Same as `EconomyConfigLoader.requireFixedWheelPrize`: with more than one
+  // active prize the wheel is a draw for redeemable reps, and Premium lifts the
+  // caps on them — a chance-based prize tied to a purchase (DNU 274/2019, art. 14).
+  if (wheelOn && activePrizes(config.wheel.prizes).length > 1)
+    errors.push("La ruleta sólo puede tener un premio activo: con más, es un sorteo de premios ligado a Premium.")
 
   if (config.analytics && config.analytics.activeMinReps <= config.analytics.occasionalMaxReps) {
     errors.push("El umbral de \"muy activo\" tiene que ser mayor que el de \"ocasional\".")
@@ -423,7 +429,7 @@ export const LEDGER_TYPE_LABELS: Record<string, string> = {
   WORKOUT_EARN: "Entrenamiento",
   RULE_EARN: "Regla",
   WELCOME_BONUS: "Bienvenida",
-  WHEEL_PRIZE: "Ruleta",
+  WHEEL_PRIZE: "Recompensa",
   CHALLENGE_UNLOCK: "Desbloqueo",
   CHALLENGE_REFUND: "Reintegro",
   MANUAL_ADJUSTMENT: "Ajuste manual",
