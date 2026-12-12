@@ -120,38 +120,10 @@ const seed: EconomyConfig = {
     "dailySpin": false,
     "prizes": [
       {
-        "id": "p0",
-        "label": "Esta vez no",
-        "reps": 0,
-        "weight": 30,
-        "enabled": true
-      },
-      {
-        "id": "p2",
-        "label": "2 repes",
-        "reps": 2,
-        "weight": 35,
-        "enabled": true
-      },
-      {
-        "id": "p5",
-        "label": "5 repes",
-        "reps": 5,
-        "weight": 20,
-        "enabled": true
-      },
-      {
-        "id": "p10",
-        "label": "10 repes",
-        "reps": 10,
-        "weight": 10,
-        "enabled": true
-      },
-      {
-        "id": "p20",
-        "label": "20 repes",
-        "reps": 20,
-        "weight": 5,
+        "id": "p4",
+        "label": "4 repes",
+        "reps": 4,
+        "weight": 1,
         "enabled": true
       }
     ]
@@ -165,8 +137,8 @@ const seed: EconomyConfig = {
 const clone = (): EconomyConfig => structuredClone(seed)
 
 describe("wheel maths", () => {
-  it("matches the backend: the seed wheel pays 3–4 reps per spin on average", () => {
-    expect(expectedRepsPerSpin(seed.wheel.prizes)).toBeCloseTo(3.7, 5)
+  it("matches the backend: the seed wheel always pays the same 4 reps", () => {
+    expect(expectedRepsPerSpin(seed.wheel.prizes)).toBe(4)
   })
 
   it("ignores disabled prizes and gives probabilities that add up to 1", () => {
@@ -239,6 +211,18 @@ describe("validateEconomy", () => {
     const errors = validateEconomy(config).join(" ")
     expect(errors).toContain("kg")
     expect(errors).toContain("peso")
+  })
+
+  it("rejects a wheel with more than one active prize: that is a draw", () => {
+    const config = clone()
+    config.wheel.prizes.push({ id: "p20", label: "20 repes", reps: 20, weight: 1, enabled: true })
+    expect(validateEconomy(config).join()).toContain("un premio activo")
+  })
+
+  it("accepts extra prizes while they are disabled", () => {
+    const config = clone()
+    config.wheel.prizes.push({ id: "p20", label: "20 repes", reps: 20, weight: 1, enabled: false })
+    expect(validateEconomy(config)).toEqual([])
   })
 
   it("rejects inverted profile thresholds and a zero quota", () => {

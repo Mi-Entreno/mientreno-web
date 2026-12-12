@@ -195,6 +195,7 @@ export function RegisterForm({ audience: audienceId = "trainer" }: { audience?: 
               onCheckedChange={onChange}
               disabled={register.isPending}
               error={errors.acceptedLegal?.message}
+              audience={audience.id === "brand" ? "brand" : "trainer"}
             />
           )}
         />

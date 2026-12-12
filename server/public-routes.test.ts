@@ -11,6 +11,14 @@ describe("isPublicRoute", () => {
     expect(isPublicRoute("POST", `/api/plan-invitations/token/${TOKEN}/reject`)).toBe(true)
   })
 
+  it("allows only the withdrawal request, not its admin side", () => {
+    expect(isPublicRoute("POST", "/api/revocations")).toBe(true)
+    expect(isPublicRoute("GET", "/api/revocations")).toBe(false)
+    expect(isPublicRoute("GET", "/api/admin/revocations")).toBe(false)
+    expect(isPublicRoute("PUT", "/api/admin/revocations/1")).toBe(false)
+    expect(isPublicRoute("POST", "/api/revocations/1")).toBe(false)
+  })
+
   it("refuses everything else in the API", () => {
     // The whole point: this must not become an unauthenticated way in.
     expect(isPublicRoute("GET", "/api/subscriptions/students")).toBe(false)

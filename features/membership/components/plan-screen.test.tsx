@@ -74,6 +74,9 @@ describe("PlanScreen", () => {
     expect(screen.getByText("— 10 %")).toBeInTheDocument()
     expect(screen.getByText("— 5 %")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Probar 14 días gratis" })).toBeEnabled()
+    // Before paying: renewal, how to cancel and the 10-day withdrawal right.
+    expect(screen.getByText(/Se renueva solo cada mes/)).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "botón de arrepentimiento" })).toHaveAttribute("href", "/arrepentimiento")
   })
 
   it("shows the plans but not a working pay button while billing is off", async () => {

@@ -65,6 +65,9 @@ export const qk = {
     verifications: ["admin", "verifications"] as const,
     verificationList: (status: string) => ["admin", "verifications", "list", status] as const,
     verification: (id: number) => ["admin", "verifications", "detail", id] as const,
+    /** Withdrawal requests (botón de arrepentimiento). Closing one invalidates the prefix. */
+    revocations: ["admin", "revocations"] as const,
+    revocationList: (status: string | null) => ["admin", "revocations", "list", status ?? "all"] as const,
   },
 
   /**

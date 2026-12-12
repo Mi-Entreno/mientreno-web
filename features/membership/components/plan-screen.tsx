@@ -1,6 +1,7 @@
 "use client"
 
 import { Check, Minus } from "lucide-react"
+import Link from "next/link"
 import { useEffect, useState } from "react"
 
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog"
@@ -267,16 +268,47 @@ function PlanCard({ plan, period, me }: { plan: MembershipPlan; period: BillingP
           >
             {trialDays > 0 ? `Probar ${trialDays} días gratis` : `Pasarme a ${plan.name}`}
           </Button>
-          <p className="text-caption text-muted-foreground text-pretty">
-            {!me.billingEnabled
-              ? "Muy pronto vas a poder suscribirte desde acá."
-              : hasLiveMembership
-                ? "Ya tenés un plan en curso."
-                : "Pagás con Mercado Pago y se renueva solo. Podés darlo de baja cuando quieras."}
-          </p>
+          {!me.billingEnabled ? (
+            <p className="text-caption text-muted-foreground text-pretty">Muy pronto vas a poder suscribirte desde acá.</p>
+          ) : hasLiveMembership ? (
+            <p className="text-caption text-muted-foreground text-pretty">Ya tenés un plan en curso.</p>
+          ) : (
+            <ContractTerms amount={price.amount} period={period} trialDays={trialDays} />
+          )}
         </div>
       )}
     </article>
+  )
+}
+
+/**
+ * What the trainer agrees to, said before the button does anything: final
+ * price, how often, that it renews by itself, how to cancel and the 10-day
+ * withdrawal right (Ley 24.240, arts. 4, 10 ter and 34; Res. SCI 424/2020).
+ * The Terms say the same; this is where it has to be read, not only linked.
+ */
+function ContractTerms({ amount, period, trialDays }: { amount: number; period: BillingPeriod; trialDays: number }) {
+  const unit = period === "MONTHLY" ? "mes" : "año"
+  const firstCharge =
+    trialDays > 0
+      ? `Los primeros ${trialDays} días son gratis; el primer cobro de ${formatCurrency(amount)} es al terminar la prueba.`
+      : `Pagás ${formatCurrency(amount)} ahora, con Mercado Pago, impuestos incluidos.`
+
+  return (
+    <div className="flex flex-col gap-1 text-caption text-muted-foreground text-pretty">
+      <p>{firstCharge}</p>
+      <p>
+        Se renueva solo cada {unit} al mismo precio hasta que lo des de baja, desde esta pantalla y sin costo.
+        Si te arrepentís dentro de los 10 días, te devolvemos el total desde el{" "}
+        <Link href="/arrepentimiento" className="underline underline-offset-4">
+          botón de arrepentimiento
+        </Link>
+        .{" "}
+        <Link href="/documentos/terminos" className="underline underline-offset-4">
+          Términos y condiciones
+        </Link>
+      </p>
+    </div>
   )
 }
 

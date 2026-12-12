@@ -8,10 +8,14 @@
  * a request must be **matched**, not merely **not rejected** — the default is
  * "no", and each addition is a deliberate line.
  *
- * Today the list exists for exactly one flow: a student opening the invitation
- * link from their notification. They have no session in this app (it is
- * trainer-only) and never will, so those three calls cannot go through
- * `/api/backend/*`, which answers 401 without one.
+ * Today the list exists for two flows:
+ *
+ * - A student opening the invitation link from their notification. They have
+ *   no session in this app (it is trainer-only) and never will, so those three
+ *   calls cannot go through `/api/backend/*`, which answers 401 without one.
+ * - The withdrawal button (`/arrepentimiento`, Res. SCI 424/2020), which by law
+ *   cannot require an account. One exact POST; listing and closing requests is
+ *   `/api/admin/revocations`, behind the normal session.
  *
  * Kept out of the route module so it can be tested directly — Next restricts
  * what a `route.ts` may export.
@@ -32,6 +36,7 @@ export const PUBLIC_RULES: PublicRule[] = [
   { method: "GET", pattern: new RegExp(`^/api/plan-invitations/token/${TOKEN}$`) },
   { method: "POST", pattern: new RegExp(`^/api/plan-invitations/token/${TOKEN}/accept$`) },
   { method: "POST", pattern: new RegExp(`^/api/plan-invitations/token/${TOKEN}/reject$`) },
+  { method: "POST", pattern: /^\/api\/revocations$/ },
 ]
 
 export function isPublicRoute(method: string, path: string): boolean {

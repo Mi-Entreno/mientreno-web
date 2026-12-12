@@ -1,4 +1,6 @@
-import { Cookie, FileText, ShieldCheck, UserX, type LucideIcon } from "lucide-react"
+import { BriefcaseBusiness, Cookie, FileText, ShieldCheck, Store, UserX, type LucideIcon } from "lucide-react"
+
+import { isBrandSignupEnabled } from "@/core/config/features"
 
 /**
  * El índice de los documentos legales.
@@ -37,11 +39,11 @@ export const SUPPORT_EMAIL = "soporte@mientrenoapp.com"
 /**
  * La fecha que se muestra al pie de cada documento.
  *
- * Es una sola para los tres a propósito: se escribieron juntos y se van a
+ * Es una sola para todos a propósito: se escribieron juntos y se van a
  * revisar juntos. Cuando alguno cambie por separado, esto pasa a ser un campo
  * de `LegalDocument`.
  */
-export const LEGAL_UPDATED_AT = "3 de diciembre de 2026"
+export const LEGAL_UPDATED_AT = "12 de diciembre de 2026"
 
 /**
  * La misma fecha en ISO, que es la forma que viaja al backend.
@@ -56,7 +58,7 @@ export const LEGAL_UPDATED_AT = "3 de diciembre de 2026"
  * Al editar cualquiera de los tres documentos hay que mover las dos: la de
  * arriba es la que lee el usuario, ésta es la que queda en la auditoría.
  */
-export const LEGAL_DOCUMENTS_VERSION = "2026-12-03"
+export const LEGAL_DOCUMENTS_VERSION = "2026-12-12"
 
 export const LEGAL_DOCUMENTS: LegalDocument[] = [
   {
@@ -76,6 +78,24 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
     shortTitle: "Términos y condiciones",
     description:
       "Las reglas de uso de Mi Entreno: qué ofrecemos, qué esperamos de vos y cómo funcionan las cuentas, los cobros y los desafíos con recompensa.",
+  },
+  {
+    slug: "entrenadores",
+    href: "/documentos/entrenadores",
+    icon: BriefcaseBusiness,
+    title: "Términos para entrenadores",
+    shortTitle: "Entrenadores",
+    description:
+      "Cómo cobrás a tus alumnos, qué comisión hay (hoy ninguna) y qué podés hacer con sus datos.",
+  },
+  {
+    slug: "comercios",
+    href: "/documentos/comercios",
+    icon: Store,
+    title: "Términos para comercios",
+    shortTitle: "Comercios",
+    description:
+      "Qué se compromete a entregar un comercio que ofrece recompensas y cómo puede usar los datos que recibe.",
   },
   {
     slug: "cookies",
@@ -99,6 +119,23 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
       "Cómo pedir que borremos tu cuenta, con o sin la app, qué se borra y qué conservamos.",
   },
 ]
+
+/**
+ * Whether a document is published in this deploy.
+ *
+ * The merchants' terms only make sense while third-party merchants can sign up
+ * (`isBrandSignupEnabled`). With sign-up closed the only merchant is Mi Entreno
+ * itself, publishing its own rewards, and there is nobody to hold to them — so
+ * the page is a 404 and no index, footer or form links to it.
+ */
+export function isPublished(document: LegalDocument): boolean {
+  return document.slug !== "comercios" || isBrandSignupEnabled()
+}
+
+/** The documents to list: index, footer and the "seguí leyendo" nav. */
+export function publishedLegalDocuments(): LegalDocument[] {
+  return LEGAL_DOCUMENTS.filter(isPublished)
+}
 
 export function legalDocument(slug: string): LegalDocument {
   const found = LEGAL_DOCUMENTS.find((document) => document.slug === slug)
