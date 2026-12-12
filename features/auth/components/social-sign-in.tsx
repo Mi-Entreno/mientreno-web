@@ -24,6 +24,7 @@ const APPLE_SDK =
 
 const TERMS = legalDocument("terminos")
 const PRIVACY = legalDocument("privacidad")
+const TRAINER_TERMS = legalDocument("entrenadores")
 
 /*
  * The two SDKs, typed only as far as this file uses them. Neither ships types
@@ -165,7 +166,8 @@ export function SocialSignIn({ onSignedIn, disabled }: SocialSignInProps) {
 
       <p className="text-center text-caption text-pretty text-muted-foreground">
         Si es tu primera vez, al continuar con Google o Apple creamos tu cuenta de entrenador y
-        aceptás los <LegalLink href={TERMS.href}>{TERMS.title.toLowerCase()}</LegalLink> y la{" "}
+        aceptás los <LegalLink href={TERMS.href}>{TERMS.title.toLowerCase()}</LegalLink>, los{" "}
+        <LegalLink href={TRAINER_TERMS.href}>{TRAINER_TERMS.title.toLowerCase()}</LegalLink> y la{" "}
         <LegalLink href={PRIVACY.href}>{PRIVACY.title.toLowerCase()}</LegalLink>.
       </p>
     </div>

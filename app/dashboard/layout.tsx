@@ -53,7 +53,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         which is everyone who registered after the signup form started asking.
         When it does render it covers the shell entirely — see the component.
       */}
-      <LegalConsentGate />
+      <LegalConsentGate audience="trainer" />
     </div>
   )
 }

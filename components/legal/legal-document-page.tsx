@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight } from "lucide-react"
 import Link from "next/link"
 
-import { LEGAL_DOCUMENTS, type LegalDocument } from "@/components/legal/documents"
+import { publishedLegalDocuments, type LegalDocument } from "@/components/legal/documents"
 import { LegalDraftNotice, LegalUpdatedAt } from "@/components/legal/legal-prose"
 
 /**
@@ -19,7 +19,7 @@ export function LegalDocumentPage({
   document: LegalDocument
   children: React.ReactNode
 }) {
-  const others = LEGAL_DOCUMENTS.filter((other) => other.slug !== document.slug)
+  const others = publishedLegalDocuments().filter((other) => other.slug !== document.slug)
 
   return (
     <div className="mx-auto flex max-w-prose flex-col gap-6 px-5 py-12 sm:px-8 lg:py-16">
