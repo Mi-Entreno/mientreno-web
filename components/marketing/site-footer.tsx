@@ -1,7 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 
-import { LEGAL_DOCUMENTS } from "@/components/legal/documents"
+import { publishedLegalDocuments } from "@/components/legal/documents"
 import { isBrandSignupEnabled } from "@/core/config/features"
 
 /**
@@ -44,7 +44,7 @@ export function SiteFooter() {
             >
               Documentos
             </Link>
-            {LEGAL_DOCUMENTS.map(({ slug, href, title }) => (
+            {publishedLegalDocuments().map(({ slug, href, title }) => (
               <FooterLink key={slug} href={href}>
                 {title}
               </FooterLink>
@@ -54,6 +54,15 @@ export function SiteFooter() {
           <nav className="flex flex-col gap-2.5" aria-label="Ayuda">
             <p className="font-mono text-caption tracking-widest text-white/45 uppercase">Ayuda</p>
             <FooterLink href="/soporte">Soporte</FooterLink>
+            {/* Res. SCI 424/2020: acceso directo desde el inicio, en un lugar
+                destacado y con este nombre exacto. Por eso no va dentro de los
+                documentos y se distingue del resto de los enlaces. */}
+            <Link
+              href="/arrepentimiento"
+              className="text-body font-semibold text-white underline underline-offset-4 transition-colors hover:text-white/80"
+            >
+              Botón de arrepentimiento
+            </Link>
           </nav>
         </div>
       </div>

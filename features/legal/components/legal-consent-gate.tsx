@@ -3,7 +3,7 @@
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { LegalConsentField } from "@/features/auth/components/legal-consent-field"
+import { LegalConsentField, type LegalAudience } from "@/features/auth/components/legal-consent-field"
 import { useLogout } from "@/features/auth/hooks/use-auth-actions"
 import { useLegalConsentGate } from "../hooks/use-legal-consent"
 
@@ -26,7 +26,7 @@ import { useLegalConsentGate } from "../hooks/use-legal-consent"
  * at all is a hostage situation, and "accept or lose your account" is not a
  * freely given consent once you also remove the door.
  */
-export function LegalConsentGate() {
+export function LegalConsentGate({ audience }: { audience?: LegalAudience } = {}) {
   const { mustAccept, accepting, failed, accept } = useLegalConsentGate()
   const logout = useLogout()
   const [accepted, setAccepted] = useState(false)
@@ -56,6 +56,7 @@ export function LegalConsentGate() {
             checked={accepted}
             onCheckedChange={setAccepted}
             disabled={accepting}
+            audience={audience}
           />
         </div>
 
