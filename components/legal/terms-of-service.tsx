@@ -1,8 +1,23 @@
 import Link from "next/link";
+import { SUPPORT_EMAIL, isPublished, legalDocument } from "@/components/legal/documents";
 import { LegalContact, LegalSection } from "@/components/legal/legal-prose";
 
 /**
  * El cuerpo de los términos y condiciones, sin encabezado ni chrome.
+ *
+ * Las secciones de cobro siguen lo que hace el código, y si eso cambia este
+ * texto cambia con ello:
+ *
+ * - Premium se compra sólo en las tiendas (RevenueCat); Pro sólo con Mercado
+ *   Pago desde el panel, con baja en `features/membership` (renovación hasta el
+ *   fin del período).
+ * - Arrepentimiento: `/arrepentimiento`, público y sin sesión (Res. SCI 424/2020).
+ * - Comisión a entrenadores: 0 % (`mercadopago.application-fee-percent`); las
+ *   condiciones viven en los Términos para entrenadores.
+ * - Recompensas de repes: un premio fijo (`EconomyConfigLoader.requireFixedWheelPrize`).
+ * - Aviso de renovación anual: `MembershipLifecycleService.notifyUpcomingRenewals`.
+ *
+ * Los corchetes son datos del responsable que todavía no existen.
  */
 export function TermsOfService() {
   return (
@@ -25,6 +40,33 @@ export function TermsOfService() {
           Este panel web puede ser utilizado por entrenadores. Los alumnos utilizan principalmente la aplicación móvil,
           aunque algunas funcionalidades pueden estar disponibles también desde
           otros canales.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Quién presta el servicio">
+        <p>
+          Mi Entreno es operado por <strong>[NOMBRE O RAZÓN SOCIAL]</strong>, CUIT{" "}
+          <strong>[CUIT]</strong>, con domicilio en <strong>[DOMICILIO LEGAL]</strong>, República
+          Argentina. Podés escribirnos a{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-foreground underline underline-offset-4">
+            {SUPPORT_EMAIL}
+          </a>
+          .
+        </p>
+        <p>
+          Si sos entrenador, además rigen los{" "}
+          <Link href="/documentos/entrenadores" className="font-medium text-foreground underline underline-offset-4">
+            Términos para entrenadores
+          </Link>
+          {isPublished(legalDocument("comercios")) ? (
+            <>
+              ; si sos un comercio que ofrece recompensas, los{" "}
+              <Link href="/documentos/comercios" className="font-medium text-foreground underline underline-offset-4">
+                Términos para comercios
+              </Link>
+            </>
+          ) : null}
+          .
         </p>
       </LegalSection>
 
@@ -159,16 +201,17 @@ export function TermsOfService() {
 
       <LegalSection title="Pagos y suscripciones">
         <p>
-          Algunas funcionalidades o servicios pueden requerir un pago. Los
-          precios, duración, características y condiciones de cada plan serán
-          informados antes de confirmar la contratación.
+          Mi Entreno ofrece dos planes pagos: <strong>Premium</strong>, para
+          alumnos, que se compra dentro de la app con App Store o Google Play, y{" "}
+          <strong>Pro</strong>, para entrenadores, que se paga con Mercado Pago
+          desde el panel web. Antes de contratar te mostramos el precio final en
+          pesos, con impuestos incluidos, la periodicidad del cobro y qué incluye
+          el plan.
         </p>
 
         <p>
-          Los cobros pueden procesarse a través de Mercado Pago u otros
-          proveedores de servicios de pago. El procesamiento de la operación
-          puede estar sujeto también a los términos y condiciones del proveedor
-          correspondiente.
+          Los cobros los procesan Apple, Google o Mercado Pago, y la operación
+          también está sujeta a los términos de ese proveedor.
         </p>
 
         <p>
@@ -205,9 +248,51 @@ export function TermsOfService() {
         </p>
 
         <p>
-          Las condiciones de cancelación, devolución y reembolso serán las
-          informadas al momento de la contratación y estarán sujetas a los
-          derechos que correspondan conforme a la legislación aplicable.
+          Mi Entreno no cobra comisión sobre lo que un alumno le paga a su
+          entrenador. Si en el futuro la cobrara, se informará en los Términos
+          para entrenadores con anticipación.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Renovación automática y baja">
+        <p>
+          Premium y Pro se renuevan solos al final de cada período (mensual o
+          anual, según el que elegiste) y se cobra el precio vigente de tu plan.
+          El precio queda fijo mientras sigas suscripto; si cambiara, te
+          avisamos antes de la renovación y podés darlo de baja sin costo. Si
+          tu plan es anual, además te avisamos unos días antes de cada
+          renovación.
+        </p>
+        <p>
+          Podés dar de baja tu plan cuando quieras, por el mismo medio por el que
+          lo contrataste y sin cargos: Pro desde el panel web, en Plan, y
+          Premium desde la gestión de suscripciones de App Store o Google Play.
+          Al darlo de baja no se te vuelve a cobrar y conservás el plan hasta el
+          final del período ya pagado.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Arrepentimiento y reembolsos">
+        <p>
+          Tenés derecho a revocar la contratación dentro de los 10 días corridos
+          desde que la hiciste, sin dar motivos y sin costo (Ley 24.240, art. 34,
+          y Código Civil y Comercial, art. 1110). Podés hacerlo desde el{" "}
+          <Link href="/arrepentimiento" className="font-medium text-foreground underline underline-offset-4">
+            botón de arrepentimiento
+          </Link>
+          , sin iniciar sesión, y dentro de las 24 horas te enviamos por email un
+          código que identifica tu pedido.
+        </p>
+        <p>
+          Si revocás una contratación de Pro, te devolvemos el total pagado por
+          el mismo medio de pago. Las compras de Premium las cobra y reembolsa
+          Apple o Google: si revocás, te indicamos cómo pedir el reembolso en la
+          tienda, y si la tienda lo rechaza, escribinos y lo resolvemos.
+        </p>
+        <p>
+          Fuera de ese plazo, dar de baja un plan no genera reembolso del período
+          en curso, que podés seguir usando hasta que termine, sin perjuicio de
+          los derechos que te reconozca la ley.
         </p>
       </LegalSection>
 
@@ -262,6 +347,22 @@ export function TermsOfService() {
         <p>
           Podemos corregir o anular desafíos y recompensas otorgados por error,
           duplicaciones, problemas técnicos, fraude o manipulación del sistema.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Repes y recompensas por entrenar">
+        <p>
+          Las repes se ganan entrenando y con las recompensas que se habilitan
+          por constancia o, si querés, mirando un video. Cada recompensa suma
+          siempre la misma cantidad de repes, que la app indica antes de
+          abrirla: no hay sorteos ni premios al azar.
+        </p>
+        <p>
+          Las repes sirven sólo para desbloquear desafíos, no se compran, no
+          tienen valor en dinero y no se transfieren. Premium quita los topes de
+          lo que se acumula y puede ampliar el cupo de desafíos por mes, pero no
+          da repes ni premios distintos de los que puede conseguir cualquier
+          usuario. Participar en desafíos no requiere ninguna compra.
         </p>
       </LegalSection>
 
@@ -347,9 +448,9 @@ export function TermsOfService() {
       <LegalSection title="Propiedad intelectual">
         <p>
           Mi Entreno, incluyendo su software, código, diseño, interfaz,
-          logotipo, nombre, gráficos y demás elementos propios, pertenece a sus
-          respectivos titulares y está protegido por las normas aplicables de
-          propiedad intelectual.
+          logotipo, nombre, gráficos y demás elementos propios, pertenece a{" "}
+          <strong>[TITULAR]</strong> y está protegido por las normas de
+          propiedad intelectual y de marcas.
         </p>
 
         <p>
@@ -393,6 +494,19 @@ export function TermsOfService() {
           El funcionamiento de determinados servicios externos puede estar
           sujeto a los términos, condiciones y políticas de privacidad de sus
           respectivos proveedores.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Publicidad">
+        <p>
+          La app puede ofrecerte ver videos publicitarios de terceros, servidos
+          por Google AdMob, a cambio de una recompensa de repes. Mirarlos es
+          opcional y nunca se muestran sin que lo pidas. Qué datos usa la
+          publicidad y cómo negarte está en la{" "}
+          <Link href="/documentos/privacidad" className="font-medium text-foreground underline underline-offset-4">
+            política de privacidad
+          </Link>
+          .
         </p>
       </LegalSection>
 
@@ -489,9 +603,10 @@ export function TermsOfService() {
         </p>
 
         <p>
-          Si realizamos modificaciones relevantes, procuraremos informarte antes
-          de que entren en vigencia mediante los canales de comunicación
-          disponibles.
+          Si el cambio es relevante, te avisamos por email o en la app con al
+          menos 10 días de anticipación. Si no estás de acuerdo, podés dar de
+          baja tu plan sin costo y eliminar tu cuenta antes de que rija; seguir
+          usando Mi Entreno después de esa fecha implica aceptarlo.
         </p>
 
         <p>

@@ -21,9 +21,12 @@ import {
 import { WholeInput } from "./whole-input"
 
 /**
- * The wheel: when a spin is granted and what it can pay. Weights are relative,
- * so the probability and the average per spin are computed live — that average
- * is the number that matters for the budget, not the jackpot.
+ * The wheel: when a spin is granted and what it pays. Only one prize can be
+ * active (`validateEconomy`, mirroring the backend): a draw for redeemable reps,
+ * with Premium lifting the caps, is a chance-based prize tied to a purchase
+ * (DNU 274/2019, art. 14). Extra prizes may stay listed, disabled. Weights and
+ * probabilities are still shown because an older saved version can have several
+ * until someone fixes it here.
  */
 export function WheelEditor({ config, onChange }: { config: EconomyConfig; onChange: (next: EconomyConfig) => void }) {
   const wheel = config.wheel
@@ -112,7 +115,13 @@ export function WheelEditor({ config, onChange }: { config: EconomyConfig; onCha
 
       <section className="flex flex-col gap-3">
         <div className="flex items-end justify-between gap-3">
-          <h2 className="font-heading text-subtitle font-semibold tracking-tight">Premios</h2>
+          <div className="flex flex-col gap-1">
+            <h2 className="font-heading text-subtitle font-semibold tracking-tight">Premios</h2>
+            <p className="text-caption text-muted-foreground">
+              Sólo puede haber un premio activo: cada tirada da siempre lo mismo. Con más de uno sería un
+              sorteo de premios canjeables, y Premium quita topes.
+            </p>
+          </div>
           <Button variant="outline" size="sm" onClick={addPrize}>
             <Plus />
             Agregar premio

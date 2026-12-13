@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react"
 import Link from "next/link"
 
-import { LEGAL_DOCUMENTS, LEGAL_UPDATED_AT } from "@/components/legal/documents"
+import { LEGAL_UPDATED_AT, publishedLegalDocuments } from "@/components/legal/documents"
 
 export const metadata = {
   title: "Documentos legales",
@@ -28,7 +28,7 @@ export default function LegalIndexPage() {
       </p>
 
       <ul className="mt-9 grid gap-5 md:grid-cols-2">
-        {LEGAL_DOCUMENTS.map(({ slug, href, icon: Icon, title, description }) => (
+        {publishedLegalDocuments().map(({ slug, href, icon: Icon, title, description }) => (
           <li key={slug}>
             <Link
               href={href}

@@ -19,7 +19,13 @@ import { LegalContact, LegalSection } from "@/components/legal/legal-prose"
  * - Cookie: cifrada (`server/session-crypto.ts`); medición con Vercel Web
  *   Analytics, sin cookies.
  * - Proveedores: Railway (EE. UU.), Vercel, Cloudflare (DNS y proxy),
- *   Cloudinary, Resend, Expo, Mercado Pago, Nominatim (OpenStreetMap).
+ *   Cloudinary, Resend, Expo, Sentry (`sendDefaultPii: false`, replay
+ *   enmascarado), RevenueCat (compras en las tiendas), Mercado Pago, Nominatim
+ *   (OpenStreetMap, `app/api/geocode` para la dirección de los comercios).
+ * - Publicidad: AdMob con anuncios recompensados (`fitness_app`
+ *   `ads.service.ts`), con el formulario de consentimiento de Google (UMP) y el
+ *   permiso de rastreo de iOS (ATT). Sin AdMob configurado no se muestra nada.
+ * - Recompensas: un solo premio fijo (`EconomyConfigLoader.requireFixedWheelPrize`).
  * - Comercios: ven el nombre de pila de quien acepta su desafío
  *   (`ChallengeParticipantResponseDTO`) y, al canjear, el email y el nombre de
  *   pila congelados en la participación (`BrandRedemptionResponseDTO`, V91).
@@ -163,7 +169,38 @@ export function PrivacyPolicy() {
           <li>Mantener la seguridad, prevenir abusos y resolver errores.</li>
           <li>Responder tus consultas y tus solicitudes sobre tus datos.</li>
         </ul>
-        <p>No usamos tus datos para publicidad, no los vendemos y no armamos perfiles para terceros.</p>
+        <p>
+          No vendemos tus datos ni armamos perfiles para terceros. La única publicidad es la de los
+          videos recompensados de la app, que se explica en la sección siguiente.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Publicidad en la app">
+        <p>
+          La app móvil puede ofrecerte ver un video publicitario a cambio de una recompensa de repes.
+          Mirarlo es opcional: nunca aparece un anuncio sin que lo pidas, y podés usar todo lo demás
+          sin ver ninguno. Este panel web no muestra publicidad.
+        </p>
+        <p>
+          Los anuncios los sirve <strong>Google AdMob</strong>, que recibe de tu teléfono el
+          identificador publicitario (si lo permitiste), la dirección IP, el modelo y el sistema del
+          dispositivo, el idioma y datos sobre cómo interactuás con el anuncio. Google los trata como
+          responsable independiente, según su{" "}
+          <a
+            href="https://policies.google.com/technologies/ads"
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            política de publicidad
+          </a>
+          . Mi Entreno no le envía tu nombre, tu email, tus entrenamientos ni tus datos de salud, y sólo
+          recibe de Google la confirmación de que el video se vio, para sumarte la recompensa.
+        </p>
+        <p>
+          Antes del primer anuncio, la app te muestra el formulario de consentimiento de Google donde
+          la ley lo exige y, en iPhone, el permiso de rastreo de Apple. Si no lo das, los anuncios que
+          veas no usan tu identificador publicitario para personalizarse. Podés cambiar esa decisión
+          desde los ajustes de privacidad de tu teléfono.
+        </p>
       </LegalSection>
 
       <LegalSection title="Datos de salud">
@@ -217,6 +254,10 @@ export function PrivacyPolicy() {
 
       <LegalSection title="Desafíos y procesamiento automático">
         <p>
+          Las recompensas de repes que ganás entrenando suman siempre la misma cantidad, que la app te
+          muestra antes de abrirlas: no hay sorteos ni premios al azar.
+        </p>
+        <p>
           A partir de tus sesiones calculamos automáticamente series, repeticiones, volumen y
           duración para medir tu avance en los desafíos. Para evitar trampas, el sistema no cuenta las
           sesiones que no llegan a un mínimo o que tienen valores atípicos frente a tu historial; esas
@@ -232,7 +273,16 @@ export function PrivacyPolicy() {
 
       <LegalSection title="Pagos">
         <p>
-          Las suscripciones se pagan con Mercado Pago o por transferencia directa al entrenador. Los
+          <strong>Premium</strong>, el plan de los alumnos, se compra dentro de la app con App Store o
+          Google Play. Apple o Google procesan el pago con sus propias políticas; nosotros recibimos,
+          a través de RevenueCat, el estado de tu suscripción (producto, vencimiento, renovación y
+          reembolsos) asociado a tu cuenta, nunca los datos de tu medio de pago.
+        </p>
+        <p>
+          <strong>Pro</strong>, el plan de los entrenadores, se paga con Mercado Pago desde este panel.
+        </p>
+        <p>
+          Las suscripciones con tu entrenador se pagan con Mercado Pago o por transferencia directa al entrenador. Los
           datos de tu tarjeta o cuenta los ingresás en Mercado Pago, que los trata como responsable
           independiente según sus propias políticas: Mi Entreno no recibe el número completo de tu
           tarjeta ni su código de seguridad. Sí guardamos el identificador de la operación, su estado,
@@ -256,10 +306,21 @@ export function PrivacyPolicy() {
           <li>Cloudinary: guarda y sirve fotos, certificados y comprobantes.</li>
           <li>Resend: envía los emails de la cuenta (códigos, recuperación de contraseña, avisos).</li>
           <li>Expo, y a través de él Apple y Google: entregan las notificaciones push.</li>
+          <li>
+            Sentry: recibe los errores y fallas de la app y del servidor para que podamos corregirlos.
+            No le enviamos datos personales a propósito, y las grabaciones de sesión que usa para
+            reproducir un error ocultan todo el texto y las imágenes de la pantalla.
+          </li>
+          <li>RevenueCat: registra el estado de las suscripciones compradas en App Store o Google Play.</li>
+          <li>
+            Nominatim (OpenStreetMap): convierte en coordenadas la dirección que carga un comercio para
+            ubicar su punto de retiro en el mapa. No recibe datos de alumnos.
+          </li>
         </ul>
         <p>Otros reciben datos y los tratan bajo su propia responsabilidad:</p>
         <ul>
-          <li>Google y Apple, cuando ingresás con sus cuentas.</li>
+          <li>Google y Apple, cuando ingresás con sus cuentas o comprás Premium en sus tiendas.</li>
+          <li>Google AdMob, cuando mirás un video recompensado (ver &quot;Publicidad en la app&quot;).</li>
           <li>Mercado Pago, cuando pagás o cuando un entrenador vincula su cuenta.</li>
           <li>
             El comercio de un desafío, cuando canjeás su recompensa: tu nombre de pila y tu email,
@@ -276,10 +337,19 @@ export function PrivacyPolicy() {
       <LegalSection title="Transferencias internacionales">
         <p>
           Varios de estos proveedores guardan o procesan datos fuera de Argentina, en particular en
-          Estados Unidos. La ley argentina restringe la transferencia de datos a países sin un nivel
-          de protección adecuado, salvo que existan garantías suficientes, como cláusulas
-          contractuales conforme a los modelos aprobados por la autoridad de control, o tu
-          consentimiento expreso. [MECANISMO DE TRANSFERENCIA POR PROVEEDOR]
+          Estados Unidos, que la autoridad argentina no considera un país con protección adecuada. La
+          Ley 25.326 (art. 12) permite esas transferencias cuando hay garantías suficientes.
+        </p>
+        <p>
+          Con los proveedores que tratan datos por nuestra cuenta (Railway, Vercel, Cloudflare,
+          Cloudinary, Resend, Expo, Sentry y RevenueCat) las garantías son cláusulas contractuales
+          conforme a los modelos aprobados por la Agencia de Acceso a la Información Pública
+          (Resoluciones AAIP 198/2023 y 188/2026), incorporadas a los acuerdos de tratamiento de datos
+          de cada uno. [DETALLE POR PROVEEDOR: ACUERDO Y FECHA]
+        </p>
+        <p>
+          Google, Apple, Mercado Pago y Google AdMob reciben datos como responsables independientes,
+          cuando vos usás sus servicios para ingresar, pagar o ver un anuncio.
         </p>
       </LegalSection>
 
@@ -365,6 +435,10 @@ export function PrivacyPolicy() {
           desde el email de tu cuenta. La ley fija que respondamos un pedido de acceso dentro de los
           10 días corridos, y uno de rectificación, actualización o supresión dentro de los 5 días
           hábiles.
+        </p>
+        <p>
+          Nuestras bases de datos están inscriptas en el Registro Nacional de Bases de Datos con el
+          número <strong>[N.º DE INSCRIPCIÓN]</strong>.
         </p>
         <p>
           Si no respondemos en esos plazos o la respuesta no te satisface, podés reclamar ante la

@@ -1,4 +1,4 @@
-import { BarChart3, Coins, CreditCard, Receipt, ShieldCheck, Store } from "lucide-react"
+import { BarChart3, Coins, CreditCard, Receipt, ShieldCheck, Store, Undo2 } from "lucide-react"
 
 import type { NavItem } from "@/components/dashboard/nav-items"
 import { isBrandsEnabled } from "@/core/config/features"
@@ -21,12 +21,16 @@ import { isBrandsEnabled } from "@/core/config/features"
  *
  * Verificaciones es la cola de identidad de entrenadores (DNI + selfie): la
  * plataforma decide quién lleva la insignia «Verificado».
+ *
+ * Arrepentimientos son los pedidos del botón de arrepentimiento (Res. SCI
+ * 424/2020): quien los atiende da de baja y reembolsa, y deja constancia acá.
  */
 const allAdminNavItems: NavItem[] = [
   { label: "Comercios", href: "/admin/comercios", icon: Store },
   { label: "Verificaciones", href: "/admin/verificaciones", icon: ShieldCheck },
   { label: "Planes", href: "/admin/planes", icon: CreditCard },
   { label: "Membresías", href: "/admin/membresias", icon: Receipt },
+  { label: "Arrepentimientos", href: "/admin/arrepentimientos", icon: Undo2 },
   { label: "Métricas", href: "/admin/metricas", icon: BarChart3 },
   { label: "Economía", href: "/admin/economia", icon: Coins },
 ]

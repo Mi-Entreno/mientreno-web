@@ -40,7 +40,7 @@ export default async function BrandLayout({ children }: { children: React.ReactN
       </div>
       <BrandBottomNav />
       {/* Same gate as the trainer shell; see `app/dashboard/layout.tsx`. */}
-      <LegalConsentGate />
+      <LegalConsentGate audience="brand" />
     </div>
   )
 }

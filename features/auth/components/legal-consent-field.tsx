@@ -4,12 +4,20 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 
 import { Checkbox } from "@/components/ui/checkbox"
-import { legalDocument } from "@/components/legal/documents"
+import { isPublished, legalDocument } from "@/components/legal/documents"
 import { FieldError } from "./auth-field"
 
 const TERMS = legalDocument("terminos")
 const PRIVACY = legalDocument("privacidad")
 const COOKIES = legalDocument("cookies")
+
+/** The extra terms each panel audience accepts on top of the general ones. */
+const ROLE_TERMS = {
+  trainer: legalDocument("entrenadores"),
+  brand: legalDocument("comercios"),
+} as const
+
+export type LegalAudience = keyof typeof ROLE_TERMS
 
 /**
  * Los tres enlaces abren en pestaña nueva y cortan la propagación del click.
@@ -39,6 +47,12 @@ interface LegalConsentFieldProps {
   onCheckedChange: (checked: boolean) => void
   disabled?: boolean
   error?: string
+  /**
+   * Whose role-specific terms the box also accepts. The backend records them
+   * from the account's role (`LegalConsentService`), so the sentence has to name
+   * them; without an audience (admins) only the general three apply.
+   */
+  audience?: LegalAudience
 }
 
 /**
@@ -55,7 +69,11 @@ export function LegalConsentField({
   onCheckedChange,
   disabled,
   error,
+  audience,
 }: LegalConsentFieldProps) {
+  // An unpublished document (merchant terms with sign-up closed) is not named:
+  // the box would otherwise link to a 404.
+  const roleTerms = audience && isPublished(ROLE_TERMS[audience]) ? ROLE_TERMS[audience] : null
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className="flex items-start gap-2.5 text-body text-foreground-secondary">
@@ -70,7 +88,13 @@ export function LegalConsentField({
         />
 
         <span className="text-pretty">
-          Acepto los <LegalLink href={TERMS.href}>{TERMS.title.toLowerCase()}</LegalLink> y la{" "}
+          Acepto los <LegalLink href={TERMS.href}>{TERMS.title.toLowerCase()}</LegalLink>
+          {roleTerms && (
+            <>
+              , los <LegalLink href={roleTerms.href}>{roleTerms.title.toLowerCase()}</LegalLink>
+            </>
+          )}{" "}
+          y la{" "}
           <LegalLink href={PRIVACY.href}>{PRIVACY.title.toLowerCase()}</LegalLink>, y leí la{" "}
           <LegalLink href={COOKIES.href}>{COOKIES.title.toLowerCase()}</LegalLink>.
         </span>
