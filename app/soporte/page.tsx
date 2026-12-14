@@ -138,17 +138,28 @@ export default function SupportPage() {
 
 function FaqGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="font-heading text-subtitle font-semibold tracking-tight">{title}</h2>
-      <div className="flex flex-col gap-4">{children}</div>
+    <section className="flex flex-col gap-6">
+      <h2 className="font-heading text-title font-semibold tracking-tight uppercase text-balance">
+        {title}
+      </h2>
+      <div className="flex flex-col gap-6">{children}</div>
     </section>
   )
 }
 
+/**
+ * Same type scale as `LegalSection` (`components/legal/legal-prose.tsx`): the
+ * support page sits next to the legal documents and has to read at the same
+ * size. It used to be a 14px `h3`, which the global heading rule turned into a
+ * tiny condensed Oswald. Not `LegalSection` itself because that renders an `h2`
+ * and here questions sit under the group titles.
+ */
 function Faq({ question, children }: { question: string; children: React.ReactNode }) {
   return (
-    <article className="flex flex-col gap-1">
-      <h3 className="text-body font-semibold text-pretty">{question}</h3>
+    <article className="flex flex-col gap-2">
+      <h3 className="font-heading text-subtitle font-semibold tracking-tight text-pretty">
+        {question}
+      </h3>
       <p className="text-body text-muted-foreground text-pretty">{children}</p>
     </article>
   )
